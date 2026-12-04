@@ -1,7 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "creditcardcoach",
+    "name": "creditcardcoach",
   "main": "src/index.js",
+  "workers_dev": true,
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./public",
