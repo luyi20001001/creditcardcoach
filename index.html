@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>信用卡經營邏輯教練</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a warm, confident coach speaking from the bank's side; plugin-card UI like the reference
+   IDEA: each unit is a plugin card; gradient swatches become the players of the card business, issuer always blue
+   PICTURE: gradient card + transaction journey with lenses, fee/installment/P&L simulators, org map
+   COLOUR & TYPE: orange→coral→pink fields, white rounded cards, violet accent, issuer blue; Poppins + Noto Sans TC 900
+   LAYOUT: gradient hero with nickname, sticky unit nav, unit bands, quiz + leaderboard, stats footer band */
+:root{color-scheme:light dark;--bg:light-dark(#fdf3f0,#16101b);--card:light-dark(#fff,#231a2a);--ink:light-dark(#2b1d2f,#f7eef4);--mut:light-dark(#77667b,#bcaac0);--line:light-dark(#f1e1dd,#3a2c42);--soft:light-dark(#fff1ec,#2c2033);--vio:#7a6cf5;--coral:#fc6076;--org:#ff9a44;--blue:#3b7cf6;--teal:#14b8a6;--g:linear-gradient(135deg,#ff9a44 0%,#fc6076 55%,#e8559c 100%);--gb:linear-gradient(135deg,#6fb1fc,#3b62f6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Poppins",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Poppins","Noto Sans TC",sans-serif;font-weight:800;line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(28px,4vw,40px)}h3{font-size:19px;line-height:1.3}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}.alt{background:var(--soft)}
+.card{background:var(--card);border-radius:22px;box-shadow:0 10px 30px -12px rgba(200,70,90,.25);padding:clamp(18px,2.4vw,28px)}
+.en{font-family:Poppins,sans-serif;font-size:13px;color:var(--mut);font-weight:600;margin-inline-start:4px}
+.tag{display:inline-block;background:var(--g);color:#fff;font:700 13px Poppins,sans-serif;padding:4px 12px;border-radius:99px;margin-bottom:12px}
+.uh{margin-bottom:24px;max-width:780px}.uh p{color:var(--mut);margin:10px 0 0}
+.tip{margin-top:18px;border-radius:16px;padding:14px 16px;background:var(--card);border:1px dashed color-mix(in srgb,var(--coral) 50%,transparent)}.alt .tip{background:var(--card)}
+.tip b{color:var(--coral)}.note{font-size:13px;color:var(--mut)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--vio);outline-offset:2px}
+.fig{position:relative;min-height:290px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px;scroll-behavior:smooth}
+.btn{min-height:44px;padding:10px 18px;border-radius:99px;border:0;background:var(--g);color:#fff;font-weight:700}.btn.ghost{background:var(--soft);color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.seg button{min-height:40px;padding:6px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500}.seg button[aria-pressed=true]{background:var(--vio);border-color:var(--vio);color:#fff}
+.fld{margin-bottom:14px}.fld label{display:flex;justify-content:space-between;gap:8px;font-weight:500;font-size:15px;margin-bottom:4px}.fld label b{font-family:Poppins,sans-serif;color:var(--coral);white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--coral);height:32px}
+.big{font:800 clamp(34px,5vw,52px)/1.05 Poppins,sans-serif;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:start;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mut);font-weight:500}td b{font-family:Poppins,sans-serif}
+.stk{display:flex;height:54px;border-radius:14px;overflow:hidden;margin:16px 0 12px;background:var(--line)}
+.stk i{display:grid;place-items:center;color:#fff;font:700 13px Poppins,sans-serif;font-style:normal;transition:width .3s;white-space:nowrap;overflow:hidden}
+.leg{display:grid;gap:8px}.leg div{display:flex;justify-content:space-between;gap:10px;font-size:15px}.leg b{font-family:Poppins,sans-serif;white-space:nowrap}
+.sq{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:8px;vertical-align:-1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.hero{background:var(--g);color:#fff;position:relative;overflow:hidden}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.1)}
+.hero::before{width:420px;height:420px;right:-120px;top:-160px}.hero::after{width:260px;height:260px;left:-80px;bottom:-140px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center;position:relative;z-index:1}
+.hero .top{display:flex;justify-content:space-between;font:600 15px Poppins,sans-serif;opacity:.9;margin-bottom:28px;position:relative;z-index:1}
+.hero h1{font-size:clamp(40px,6vw,68px);font-weight:900;font-family:"Noto Sans TC",Poppins,sans-serif}
+.hero .sub{font-size:clamp(18px,2.2vw,23px);margin:14px 0 20px;opacity:.95}
+.nick{display:flex;gap:8px;background:rgba(255,255,255,.18);padding:6px;border-radius:99px;max-width:440px;backdrop-filter:blur(6px)}
+.nick input{flex:1;border:0;border-radius:99px;padding:10px 16px;font:16px "Noto Sans TC",sans-serif;background:#fff;color:#2b1d2f;min-height:44px}
+.nick button{border:0;border-radius:99px;background:#2b1d2f;color:#fff;font-weight:700;padding:0 18px;min-height:44px;white-space:nowrap}
+.hi{margin-top:10px;font-size:15px;opacity:.95;min-height:24px}
+.stage{position:relative;height:340px}
+.cc{position:absolute;left:0;top:30px;width:min(340px,80%);aspect-ratio:1.586;border-radius:22px;background:linear-gradient(135deg,#6fb1fc,#5b7cf7 50%,#8c7cf7);box-shadow:0 30px 60px -20px rgba(30,40,120,.55);padding:22px;color:#fff;transform:rotate(-8deg);animation:fl 6s ease-in-out infinite}
+@keyframes fl{50%{transform:rotate(-6deg) translateY(-8px)}}
+.chip{width:46px;height:34px;border-radius:8px;background:linear-gradient(135deg,#ffe3a3,#f5b94e);margin:18px 0}
+.cc .num{font:600 clamp(14px,2vw,19px) Poppins,sans-serif;letter-spacing:.12em}.cc .nm{font:600 12px Poppins,sans-serif;opacity:.85;margin-top:10px}
+.mini{position:absolute;right:0;bottom:0;width:min(270px,70%);color:var(--ink);padding:18px}.mini h3{font-size:15px;margin-bottom:10px}
+.mrow{display:flex;justify-content:space-between;font-size:14px;margin:6px 0}.mrow b{font-family:Poppins,sans-serif}
+.mbar{height:10px;border-radius:99px;display:flex;overflow:hidden;margin-top:10px}
+@media(max-width:760px){.hgrid{grid-template-columns:minmax(0,1fr)}.stage{height:300px}}
+</style>
+<header class="hero band">
+  <div class="wrap">
+    <div class="top"><span>#信用卡教練</span><span>Card Business 101</span></div>
+    <div class="hgrid">
+      <div>
+        <h1>信用卡<br>業務經營邏輯</h1>
+        <p class="sub">站在銀行的角度，從一筆刷卡看懂整門生意：誰賺錢、跟誰合作、受誰監理。</p>
+        <form class="nick" id="nickF"><input id="nickI" maxlength="12" placeholder="輸入你的暱稱" aria-label="暱稱"><button>開始學習</button></form>
+        <div class="hi" id="hi">輸入暱稱後，最後的小測驗會幫你登上排行榜。</div>
+      </div>
+      <div class="stage" aria-hidden="true">
+        <div class="cc"><div style="font:700 14px Poppins">COACH CARD</div><div class="chip"></div><div class="num">5412 •••• •••• 2026</div><div class="nm">ISSUED BY YOUR BANK</div></div>
+        <div class="card mini"><h3>刷 NT$1,000，手續費怎麼分？</h3>
+          <div class="mrow"><span>發卡行（交換費）</span><b>NT$13</b></div>
+          <div class="mrow"><span>卡組織</span><b>NT$1.5</b></div>
+          <div class="mrow"><span>收單行</span><b>NT$3.5</b></div>
+          <div class="mbar"><i style="width:72%;background:var(--blue)"></i><i style="width:8%;background:var(--org)"></i><i style="width:20%;background:var(--coral)"></i></div>
+          <div class="note" style="margin-top:8px">示意：MDR 1.8%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+.rail{position:fixed;left:12px;top:50%;transform:translateY(-50%);z-index:30;display:flex;flex-direction:column;gap:4px;background:var(--card);padding:8px 6px;border-radius:24px;box-shadow:0 12px 32px -12px rgba(120,40,80,.4)}
+.rail a{display:flex;align-items:center;gap:10px;height:34px;width:38px;border-radius:99px;padding:0 5px;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;transition:width .25s,background .2s}
+.rail a .n{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font:700 12px Poppins,sans-serif;flex:none}
+.rail:hover a,.rail:focus-within a{width:158px}.rail a:hover{background:var(--soft)}.rail a.on .n{background:var(--g);color:#fff}
+.pager{position:fixed;right:16px;bottom:16px;z-index:30;display:flex;gap:6px;align-items:center;background:var(--card);padding:6px;border-radius:99px;box-shadow:0 12px 32px -12px rgba(120,40,80,.45)}
+.pager button{min-height:44px;min-width:44px;border:0;border-radius:99px;background:var(--soft);font-weight:700;padding:0 14px}
+.pager button:disabled{opacity:.4}
+.pager .now{font-size:14px;font-weight:700;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+#pgMenu{display:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px 92px;box-shadow:0 -10px 40px -10px rgba(0,0,0,.3);max-height:78vh;overflow:auto;transform:translateY(105%);transition:transform .25s;visibility:hidden}
+.sheet.open{transform:none;visibility:visible}
+.sheet a{display:flex;gap:12px;align-items:center;padding:10px;border-radius:12px;color:var(--ink);text-decoration:none;min-height:44px}.sheet a.on{background:var(--soft);font-weight:700}
+.sheet a .n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font:700 12px Poppins,sans-serif}.sheet a.on .n{background:var(--g);color:#fff}
+@media(min-width:901px){.band{padding-left:max(5vw,86px)}}
+@media(max-width:900px){.rail{display:none}.pager{left:12px;right:12px;bottom:12px;justify-content:space-between}#pgMenu{display:block}body{padding-bottom:76px}}
+</style>
+<nav class="rail" id="rail" aria-label="單元選單"></nav>
+<div class="pager" aria-label="翻頁"><button id="pgPrev" aria-label="上一單元">◀</button><span class="now" id="pgNow">封面</span><button id="pgMenu" aria-expanded="false">目錄</button><button id="pgNext" aria-label="下一單元">▶</button></div>
+<div class="sheet" id="sheet" aria-label="單元目錄"></div>
+
+<style>
+.roles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.role{text-align:start;border:2px solid transparent;transition:transform .2s,border-color .2s}
+.role:hover{transform:translateY(-3px)}.role[aria-pressed=true]{border-color:var(--coral)}.role.iss[aria-pressed=true]{border-color:var(--blue)}
+.role .top{display:flex;justify-content:space-between;align-items:baseline;gap:6px}.role .top b{font-size:17px}
+.sw{width:100%;aspect-ratio:1;border-radius:50%;margin:14px auto;max-width:130px}
+.role .ft{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.rdet{margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.rdet div{background:var(--soft);border-radius:16px;padding:14px 16px}.rdet h3{font-size:15px;color:var(--coral);margin-bottom:4px}
+@media(max-width:900px){.roles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.roles{grid-template-columns:repeat(2,minmax(0,1fr))}.rdet{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="eco"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 1</span><h2>五個角色，撐起一張卡</h2><p>這是信用卡的「四方模型」<span class="en">Four-Party Model</span>：持卡人、特店、收單行、發卡行，中間由卡組織串起來。整個網頁都站在<b style="color:var(--blue)">發卡行（藍色）</b>的角度看。點任一張卡，看它的角色。</p></div>
+  <div class="roles" id="roles"></div>
+  <div class="rdet card" id="rdet"></div>
+  <div class="tip"><b>教練提點：</b>三方模型<span class="en">Three-Party Model</span>是卡組織自己同時當發卡行和收單行（例如 AMEX 的傳統做法），所以整筆 MDR 都由它拿。台灣主要是四方模型，所以交換費<span class="en">Interchange</span>是發卡行的核心手續費收入。</div>
+</div></section>
+
+<style>
+.flowc{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px}
+.fctl{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.fctl .lbl{font-size:13px;color:var(--mut);margin-bottom:4px}
+.phases{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.ph{padding:5px 12px;border-radius:99px;font-size:13px;font-weight:700;background:var(--soft);color:var(--mut)}.ph.on{color:#fff}
+.sp h3{font-size:22px;margin:6px 0 8px}.sp .st{font:700 13px Poppins,sans-serif;color:var(--mut)}
+.lens{margin-top:14px;border-radius:16px;padding:14px 16px;background:var(--soft);border-inline-start:4px solid var(--blue)}
+.lens b{display:block;font-size:13px;color:var(--blue);margin-bottom:2px}
+.ctl{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+.dots{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}.dots button{width:14px;height:14px;border-radius:50%;border:0;background:var(--line);padding:0}.dots button.on{background:var(--coral)}
+@media(max-width:860px){.flowc{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="flow"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 2</span><h2>一筆交易的旅程</h2><p>刷卡那 1 到 2 秒只完成「授權」<span class="en">Authorization</span>，錢要到「清算」<span class="en">Clearing</span>和「結算」<span class="en">Settlement</span>才會動。先選一種情境，再切換視角，看同一步在不同角色眼中代表什麼。</p></div>
+  <div class="fctl">
+    <div><div class="lbl">情境</div><div class="seg" id="fsc"></div></div>
+    <div><div class="lbl">視角</div><div class="seg" id="flens"></div></div>
+  </div>
+  <div class="flowc">
+    <div class="card"><div class="phases" id="phases"></div><div class="fig"><svg id="fsvg" role="img" aria-label="交易流程圖"></svg></div></div>
+    <div class="card sp"><div class="st" id="fst"></div><h3 id="ftt"></h3><p id="ftx" style="margin:0"></p>
+      <div class="lens" id="flx"></div>
+      <div class="ctl"><button class="btn ghost" id="fprev">上一步</button><button class="btn" id="fnext">下一步</button></div>
+      <div class="dots" id="fdots"></div></div>
+  </div>
+  <div class="tip"><b>教練提點：</b>主角永遠是發卡銀行，但每一步都切換一下視角看看：消費者在意體驗、卡組織在意規則和費用、主管機關在意風險與揭露。能同時講出這四種觀點，跟主管或卡組織開會時就不會被問倒。</div>
+</div></section>
+
+<style>.warn{color:var(--coral);font-weight:700;font-size:14px}</style>
+<section class="band" id="mdr"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 3</span><h2>特店手續費，怎麼切成三塊</h2><p>特店付給收單行的叫商店手續費（MDR）<span class="en">Merchant Discount Rate</span>。收單行要把大部分轉給發卡行（交換費），再付卡組織費，剩下的才是自己的。</p></div>
+  <div class="g2">
+    <div class="card">
+      <div class="fld"><label for="mA">刷卡金額 <b id="mAv"></b></label><input type="range" id="mA" min="100" max="20000" step="100" value="1000"></div>
+      <div class="fld"><label for="mM">MDR 商店手續費率 <b id="mMv"></b></label><input type="range" id="mM" min="0.8" max="3" step="0.05" value="1.8"></div>
+      <div class="fld"><label for="mI">交換費率 <span class="en">Interchange</span> <b id="mIv"></b></label><input type="range" id="mI" min="0.3" max="2" step="0.05" value="1.3"></div>
+      <div class="fld"><label for="mN">卡組織費率 <span class="en">Scheme Fee</span> <b id="mNv"></b></label><input type="range" id="mN" min="0.05" max="0.5" step="0.01" value="0.15"></div>
+      <p class="note">示意費率，實際依卡別、特店類別（MCC）和合約而定。</p>
+    </div>
+    <div class="card">
+      <div class="note">特店實際入帳</div><div class="big" id="mNet"></div>
+      <div class="stk" id="mStk"></div><div class="leg" id="mLeg"></div><div id="mW"></div>
+    </div>
+  </div>
+  <div class="tip"><b>教練提點：</b>交換費是「簽帳越多、賺越多」的收入，所以回饋活動本質上是拿交換費去換簽帳量。回饋率一旦高於交換費率，就得靠循環息、分期、年費或跨售來補。</div>
+</div></section>
+
+<style>
+.rel{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:14px;align-items:center}
+.rel ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}.rel li{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:14px}
+.rel h3{font-size:16px;margin-bottom:8px}
+.hub{display:grid;gap:10px;justify-items:center;text-align:center}
+.orb{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;line-height:1.2;font-size:15px}
+.ar{font:700 13px Poppins,sans-serif;color:var(--mut)}
+.vs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px}
+.vs>div{border-radius:18px;padding:16px;background:var(--soft)}.vs h3{font-size:17px;margin-bottom:6px}
+.vs ul{margin:6px 0 0;padding-inline-start:20px;font-size:15px}
+.netg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.lev{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center}
+.lev ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}.lev li{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:14px}.lev h3{font-size:15px;margin-bottom:8px}
+.deal{width:86px;height:86px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center;text-align:center;font-weight:800;font-size:15px;line-height:1.2}
+@media(max-width:900px){.netg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.rel{grid-template-columns:minmax(0,1fr)}.vs{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.lev{grid-template-columns:minmax(0,1fr)}.deal{margin:0 auto}}
+</style>
+<section class="band alt" id="net"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 4</span><h2>銀行和國際卡組織：會員、費用與合約</h2><p>銀行是卡組織的「會員」<span class="en">Member</span>：取得發卡資格和卡號區段（BIN）、遵守品牌規則、每筆交易繳費給卡組織；卡組織則提供網路、規則保障和合作資源。這是一段「付費使用、以量換資源」的關係。</p></div>
+  <div class="card">
+    <div class="rel">
+      <div><h3>銀行付給卡組織</h3><ul><li>會員費、年費<span class="en">Membership</span></li><li>品牌費（依簽帳金額計）<span class="en">Assessment</span></li><li>授權費、清算費（依筆數計）</li><li>跨境費<span class="en">Cross-border</span></li><li>加值服務費（Token、3DS、風控）</li><li>違規罰款<span class="en">Non-compliance</span></li></ul></div>
+      <div class="hub"><div class="orb" style="background:var(--gb)">發卡銀行<br><small>Issuer</small></div><div class="ar">⇅ 每日淨額結算</div><div class="orb" style="background:var(--g)">卡組織<br><small>Network</small></div></div>
+      <div><h3>卡組織給銀行</h3><ul><li>全球受理網路與授權轉接</li><li>交換費規則（保障發卡收入）</li><li>簽約金與 Incentive 回饋</li><li>行銷補助<span class="en">Marketing Fund</span></li><li>高卡等權益（貴賓室、保險）</li><li>爭議仲裁與風控工具</li></ul></div>
+    </div>
+    <div class="vs">
+      <div><h3>授權費 <span class="en">Authorization Fee</span></h3><p style="margin:0">問的是「<b>這筆能不能刷？</b>」</p><ul><li>即時發生，每一筆授權請求都計費</li><li>被拒絕、事後取消的授權也算</li><li>按筆數收，單價很小（以美分計）</li><li>跨境授權的單價高於國內</li></ul></div>
+      <div><h3>清算費 <span class="en">Clearing / Processing Fee</span></h3><p style="margin:0">確認的是「<b>這筆真的要請款</b>」</p><ul><li>批次發生，依實際成交的清算紀錄計費</li><li>用來比對授權、算出交換費、產生報表</li><li>授權和清算對不起來，還會被收罰款</li><li>和授權費一樣，發卡、收單兩邊都要付</li></ul></div>
+    </div>
+    <p class="note" style="margin-top:12px">各家費用名稱和費率不同，而且每年調整；實際以合約和卡組織的費用公告為準。</p>
+  </div>
+  <div class="netg">
+    <div class="card"><h3 style="margin-bottom:8px">五大卡組織速覽</h3><table class="stack"><thead><tr><th>卡組織</th><th>模式</th><th>強項</th><th>合作時要談的重點</th></tr></thead><tbody id="ntb"></tbody></table></div>
+    <div class="card"><h3 style="margin-bottom:14px">談判槓桿圖<span class="en">Deal Levers</span></h3>
+      <div class="lev">
+        <div><h3>銀行能給 →</h3><ul><li>新卡發行量承諾</li><li>年簽帳量與成長率</li><li>舊卡轉換組織<span class="en">Migration</span></li><li>品牌獨家期間（多為 3 到 5 年）</li><li>聯名夥伴和通路曝光</li></ul></div>
+        <div class="deal">合約<br>Deal</div>
+        <div><h3>← 卡組織能給</h3><ul><li>簽約金與分級 Incentive</li><li>行銷補助</li><li>費用折讓（品牌費、處理費）</li><li>高卡等權益</li><li>技術支援（Token、3DS、數據）</li></ul></div>
+      </div></div>
+  </div>
+  <div class="tip"><b>教練提點：</b>評估卡組織 CP 值時，要算「<b>淨成本</b>」= 全部費用 − Incentive − 行銷補助，並用三個數字比較各家方案：① 每增加 1 億簽帳，Incentive 會多多少；② 跨境簽帳的占比；③ 轉換組織的一次性成本。</div>
+</div></section>
+
+<style>
+.tpt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.tpt .card h3{font-size:18px;margin-bottom:4px}.tpt .card p{margin:6px 0 0;font-size:15px}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--vio);margin-top:8px}
+.chain{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0 16px}
+.chain span{padding:8px 12px;border-radius:12px;background:var(--soft);font-size:14px;font-weight:700}.chain i{font-style:normal;color:var(--mut)}
+@media(max-width:860px){.tpt{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="tpp"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 5</span><h2>第三方支付：卡片外面又多了一層</h2><p>手機付款不一定是「第三方支付」。先分清楚三種角色，再看第三方怎麼收費、發卡銀行又該怎麼應對。</p></div>
+  <div class="tpt">
+    <div class="card"><h3>代碼化錢包</h3><span class="en">Pass-through Wallet</span><p>Apple Pay、Google Pay、Samsung Pay。只把卡片換成 Token，<b>不經手資金</b>，交易仍是你的卡在特店刷卡。</p><span class="pill">特店手續費不變</span></div>
+    <div class="card"><h3>第三方支付服務業</h3><span class="en">Payment Facilitator</span><p>代收轉付，例如綠界、藍新、LINE Pay 的綁卡付款。業者自己成為收單行的「特店」，再把款項轉給真正的商家。</p><span class="pill">數位發展部能量登錄、洗錢防制</span></div>
+    <div class="card"><h3>電子支付機構</h3><span class="en">E-payment Institution</span><p>可以儲值、轉帳的支付帳戶，例如街口支付、全支付、iPASS MONEY。屬於金融業，受金管會依《電子支付機構管理條例》監理。</p><span class="pill">金管會監理</span></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <h3 style="margin-bottom:6px">第三方支付的錢怎麼走</h3>
+      <div class="chain"><span>消費者</span><i>→</i><span>第三方錢包</span><i>→</i><span>收單行</span><i>→</i><span>卡組織</span><i>→</i><span style="background:var(--gb);color:#fff">發卡行</span></div>
+      <div class="fld"><label for="tA">商品金額 <b id="tAv"></b></label><input type="range" id="tA" min="100" max="10000" step="100" value="1000"></div>
+      <div class="fld"><label for="tF">第三方向商家收的金流費 <b id="tFv"></b></label><input type="range" id="tF" min="1.5" max="4" step="0.1" value="2.8"></div>
+      <div class="fld"><label for="tM">收單行向第三方收的 MDR <b id="tMv"></b></label><input type="range" id="tM" min="0.8" max="2.5" step="0.05" value="1.6"></div>
+      <div class="fld"><label for="tI">交換費率 <b id="tIv"></b></label><input type="range" id="tI" min="0.3" max="1.8" step="0.05" value="1.1"></div>
+      <p class="note">示意費率。第三方大多以「大特店」身分議得較低的 MDR，再向小商家收較高的金流費。</p>
+    </div>
+    <div class="card"><div class="note">商家實際入帳</div><div class="big" id="tNet"></div><div class="stk" id="tStk"></div><div class="leg" id="tLeg"></div></div>
+  </div>
+  <div class="tip"><b>教練提點（銀行角度）：</b>① 帳上看到的特店是第三方，不是真實商家，所以消費場景變得不透明，很多卡會把「第三方支付」排除或另訂回饋；② 第三方的特店費率較低，交換費可能也跟著下降；③ 換個角度，和錢包業者聯名或綁卡合作，可以搶到「預設付款卡」的位置。</div>
+</div></section>
+
+<style>
+.ibox{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:14px 0 16px}
+.ibox div{background:var(--card);border-radius:16px;padding:12px 14px;border-top:4px solid var(--c);font-size:15px}
+.ibox b{display:block;font-size:13px;color:var(--mut);margin-bottom:2px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.res div{background:var(--soft);border-radius:14px;padding:12px}.res b{display:block;font:800 20px Poppins,sans-serif}.res span{font-size:13px;color:var(--mut)}
+.sched{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:14px}.sched i{flex:1;border-radius:4px 4px 0 0;background:var(--g);min-height:4px}
+.sub3{margin:22px 0 10px;font-size:20px}
+@media(max-width:860px){.ibox{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.ibox,.res{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="inst"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 6</span><h2>分期教學：單分、帳分、特店分期</h2><p>三種分期最大的差別在於「<b>什麼時候分</b>」和「<b>利息由誰付</b>」。切換頁籤，像 Unit 2 一樣一步步看每種分期怎麼走。對銀行來說，分期是比循環更好預測、風險也更可控的利息收入。</p></div>
+  <div class="seg" id="iTabs"></div>
+  <div class="ibox" id="ibox"></div>
+  <div id="iFlow"></div>
+  <h3 class="sub3">試算：<span id="iName"></span></h3>
+  <div class="g2">
+    <div class="card">
+      <div class="fld"><label for="iA">分期金額 <b id="iAv"></b></label><input type="range" id="iA" min="3000" max="300000" step="1000" value="36000"></div>
+      <div class="fld"><label for="iN">期數 <b id="iNv"></b></label><input type="range" id="iN" min="3" max="36" step="3" value="12"></div>
+      <div class="fld"><label for="iR" id="iRl">年利率 <b id="iRv"></b></label><input type="range" id="iR" min="0" max="15" step="0.5" value="8"></div>
+      <p class="note">示意試算，採本息平均攤還。實際以各行揭露的總費用年百分率為準。</p>
+    </div>
+    <div class="card"><div class="note" id="iHead">每月應繳</div><div class="big" id="iPay"></div><div class="res" id="iRes"></div><div class="sched" id="iSch" aria-hidden="true"></div><p class="note" id="iTip" style="margin-top:10px"></p></div>
+  </div>
+  <div class="tip"><b>教練提點：</b>分期會一次占用全額的信用額度，每繳一期才釋放對應的本金。主打特店分期的卡要特別留意：客戶額度被分期「卡住」之後，日常簽帳可能會流到別家銀行的卡。</div>
+</div></section>
+
+<style>
+.rev2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:18px;margin-bottom:18px}
+.rcol h3{font-size:22px}.rcol .sub{color:var(--mut);font-size:15px;margin:4px 0 8px}
+.kind{font-size:14px;font-weight:700;margin:14px 0 2px}
+.ri{padding:9px 0;border-bottom:1px solid var(--line)}.ri:last-child{border:0}.ri b{display:block;font-size:16px}.ri span{font-size:14px;color:var(--mut)}
+.xmap .rn{min-height:72px;font-size:14px}.xmap .rn.ctr{background:var(--gb)}
+.xd{margin-top:12px;background:var(--soft);border-radius:16px;padding:14px 16px}.xd h4{margin:0 0 6px;font-size:18px}
+.xd dl{margin:0;display:grid;gap:8px}.xd dt{font-size:13px;font-weight:700;color:var(--teal)}.xd dd{margin:0}
+.plg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px}
+.grp{font-weight:700;font-size:14px;margin:12px 0 4px}.grp:first-of-type{margin-top:0}
+.wf{display:grid;gap:7px;margin-top:10px}
+.wr{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px}
+.wr .tr{height:18px;border-radius:8px;background:var(--line);overflow:hidden}.wr .tr i{display:block;height:100%;border-radius:8px;transition:width .3s}
+.wr b{text-align:right;font-family:Poppins,sans-serif;white-space:nowrap}.wr.sum{font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.kpi{background:var(--soft);border-radius:16px;padding:12px 14px}.kpi b{display:block;font:800 22px Poppins,sans-serif}.kpi span{font-size:13px;color:var(--mut)}
+@media(max-width:900px){.rev2,.plg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="pl"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 7</span><h2>銀行收入拆成兩塊：本業＋跨售</h2><p>站在銀行的角度，一位卡友貢獻的不只是刷卡。先把收入拆成<b style="color:var(--blue)">本業收入</b>和<b style="color:var(--teal)">跨售收入</b>兩塊，再用模擬器算出一位客戶的整體貢獻。</p></div>
+  <div class="rev2">
+    <div class="card rcol" style="border-top:6px solid var(--blue)">
+      <span class="tag" style="background:var(--gb)">Part 1</span><h3>本業收入</h3><p class="sub">信用卡業務本身產生的收入，分成利息和手續費兩類。</p>
+      <div class="kind" style="color:var(--blue)">利息收入<span class="en">Interest Income</span></div>
+      <div class="ri"><b>循環信用利息</b><span>只繳最低應繳時，未繳的餘額開始計息（上限 15%）。</span></div>
+      <div class="ri"><b>分期利息</b><span>單筆分期、帳單分期向持卡人收取的利息（見 Unit 6）。</span></div>
+      <div class="ri"><b>預借現金利息</b><span>用信用卡借現金，從借款當天開始計息。</span></div>
+      <div class="kind" style="color:var(--vio)">手續費收入<span class="en">Fee Income</span></div>
+      <div class="ri"><b>交換費</b><span>每一筆簽帳都有，簽帳越多收入越多，是最大的手續費收入。</span></div>
+      <div class="ri"><b>年費</b><span>依卡等收取，常搭配首年免年費或刷滿額免年費。</span></div>
+      <div class="ri"><b>國外交易服務費</b><span>海外與外幣交易約 1.5%，扣掉卡組織跨境費後才是銀行收入。</span></div>
+      <div class="ri"><b>預借現金手續費、特店分期手續費</b><span>前者每次借款收取；後者由特店為 0 利率分期支付。</span></div>
+    </div>
+    <div class="card rcol" style="border-top:6px solid var(--teal)">
+      <span class="tag" style="background:var(--teal)">Part 2</span><h3>跨售收入</h3><p class="sub">把卡片當入口，帶卡友認識銀行的其他產品。點項目看怎麼切入、賺什麼，以及刷卡數據提供了哪些線索。</p>
+      <div class="rmap xmap" id="xmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 50L16.7 16.7M50 50L50 16.7M50 50L83.3 16.7M50 50L16.7 50M50 50L83.3 50M50 50L16.7 83.3M50 50L50 83.3M50 50L83.3 83.3" style="stroke:#14b8a6;stroke-opacity:.45;stroke-width:.5;stroke-dasharray:1.5 1.5;fill:none"/></svg></div>
+      <div class="xd" id="xd"></div>
+    </div>
+  </div>
+  <h3 class="sub3" style="margin:6px 0 12px">Part 3 模擬器：一位客戶一年貢獻多少？</h3>
+  <div class="plg">
+    <div class="card"><div class="seg" id="pre" style="margin-bottom:14px"></div><div id="plIn"></div><p class="note">示意參數，僅供理解結構，不代表任何銀行的實際數據。</p></div>
+    <div class="card">
+      <div class="note">單一客戶年度稅前貢獻（含跨售）</div><div class="big" id="plR"></div>
+      <div class="stk" id="plMix" style="height:40px"></div><div class="leg" id="plMixL" style="grid-template-columns:repeat(3,auto);justify-content:start;column-gap:18px"></div>
+      <div class="wf" id="plW"></div><div class="kpis" id="plK"></div>
+    </div>
+  </div>
+  <div class="tip"><b>教練提點：</b>一張回饋很高、本業接近打平的卡，只要能帶進保險或理財，整體客戶貢獻就可能轉正，這就是「卡片是獲客入口」的邏輯。跨售要以客戶需求為前提，並遵守金融消費者保護的適合度規範。</div>
+</div></section>
+
+<style>
+.lfg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.fun{display:grid;gap:8px}
+.fs{margin:0 auto;border:0;border-radius:14px;min-height:50px;color:#fff;font-weight:700;display:flex;justify-content:space-between;align-items:center;padding:0 18px;transition:transform .2s,box-shadow .2s;width:100%}
+.fs span{font:600 12px Poppins,sans-serif;opacity:.85}.fs[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--vio);transform:scale(1.02)}
+.ld h3{font-size:22px;margin-bottom:6px}.ld h4{margin:16px 0 6px;font-size:14px;color:var(--coral)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips span{background:var(--soft);border-radius:99px;padding:5px 12px;font-size:14px}.ld ul{margin:0;padding-inline-start:20px}
+@media(max-width:800px){.lfg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band alt" id="life"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 8</span><h2>客戶生命週期：每一層都有 KPI</h2><p>從申辦到催收，每往下一層都會流失一部分客戶。經營的重點，是找出流失最多的那一層來優化。</p></div>
+  <div class="lfg"><div class="card"><div class="fun" id="fun"></div><p class="note" style="margin-top:12px">漏斗寬度為示意。</p></div><div class="card ld" id="ld"></div></div>
+</div></section>
+
+<style>
+.orgw{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.tier{margin-bottom:14px}.tier:last-child{margin-bottom:0}.tier h3{font-size:14px;color:var(--mut);font-weight:700;margin-bottom:8px}
+.ou{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.ou button{text-align:start;border:2px solid var(--line);background:var(--card);border-radius:16px;padding:12px;min-height:66px;transition:border-color .2s}
+.ou button b{display:block;font-size:15px}.ou button small{font:600 11px Poppins,sans-serif;color:var(--mut)}.ou button[aria-pressed=true]{border-color:var(--coral);background:var(--soft)}
+.od h3{font-size:22px}.od h4{margin:14px 0 6px;font-size:14px;color:var(--coral)}.od ul{margin:0;padding-inline-start:20px}
+.pl3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pl3 .card{border-top:6px solid var(--c)}.pl3 h3{font-size:20px}.pl3 dl{margin:10px 0 0;display:grid;gap:8px;font-size:15px}.pl3 dt{font-size:13px;font-weight:700;color:var(--mut)}.pl3 dd{margin:0}
+.five{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.five span{background:var(--soft);border-radius:12px;padding:8px 12px;font-size:14px}.five b{color:var(--coral);margin-inline-end:4px}
+@media(max-width:900px){.orgw,.pl3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="org"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 9</span><h2>信用卡部門裡，誰在做什麼</h2><p>一張卡從設計到收回帳款，要很多單位接力。可以這樣分：<b>前台</b>負責賺錢，<b>中台</b>負責控風險，<b>後台</b>負責把事情做對。各行的單位名稱和切法不同，這裡以常見的分工為例。</p></div>
+  <div class="orgw"><div class="card" id="otiers"></div><div class="card od" id="od"></div></div>
+
+  <h3 class="sub3">產品單位的三種產品線</h3>
+  <div class="pl3" id="pl3"></div>
+  <div class="card" style="margin-top:14px"><h3 style="font-size:17px">聯名卡合約必談的 5 件事</h3>
+    <div class="five"><span><b>1</b>分潤機制：新戶獎金、簽帳分潤比例</span><span><b>2</b>回饋成本：點數或折扣由誰出、怎麼分攤</span><span><b>3</b>行銷資源：夥伴通路曝光、共同活動預算</span><span><b>4</b>資料使用：會員與卡友資料的範圍和個資同意</span><span><b>5</b>到期退場：續約條件，以及卡友怎麼轉換到銀行自有卡</span></div></div>
+
+  <h3 class="sub3">新卡上市流程：一步步看每個單位什麼時候上場</h3>
+  <div id="launch"></div>
+  <div class="tip"><b>教練提點：</b>產品單位和授信單位天生會拉扯：產品希望「核卡率高、額度大」，授信希望「風險低」。好的卡片策略，會在上市前就把雙方的 KPI 對齊，例如共同看「風險調整後的單卡獲利」。</div>
+</div></section>
+
+<style>
+.regg{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+.rmap{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:8px}
+.rmap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rn{position:relative;z-index:1;min-height:84px;border-radius:18px;border:2px solid var(--line);background:var(--card);padding:10px;display:grid;place-items:center;text-align:center;font-weight:700;font-size:15px;line-height:1.3;transition:border-color .2s,transform .2s}
+.rn small{display:block;font:600 11px Poppins,sans-serif;color:var(--mut)}.rn[aria-pressed=true]{border-color:var(--coral);transform:scale(1.04)}
+.rn.ctr{background:var(--gb);color:#fff;border:0;cursor:default}.rn.ctr small{color:#fff}
+.rd h3{font-size:22px;margin-bottom:4px}.rd dl{margin:14px 0 0;display:grid;gap:12px}.rd dt{font-weight:700;color:var(--coral);font-size:14px}.rd dd{margin:2px 0 0}
+@media(max-width:860px){.regg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.rn{font-size:13px;min-height:74px;padding:6px}}
+</style>
+<section class="band alt" id="reg"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 10</span><h2>跟中央、主管機關和國內機構的關係</h2><p>發卡銀行站在中間：上有金管會和央行監理，旁邊有聯合信用卡中心、聯徵中心等基礎設施，還要遵守銀行公會的自律規範。點機構看「管什麼、要報什麼、紅線在哪」。</p></div>
+  <div class="regg">
+    <div class="card"><div class="rmap" id="rmap"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M50 50L16.7 16.7M50 50L50 16.7M50 50L83.3 16.7M50 50L16.7 50M50 50L83.3 50M50 50L16.7 83.3M50 50L50 83.3M50 50L83.3 83.3" style="stroke:#3b7cf6;stroke-opacity:.35;stroke-width:.5;stroke-dasharray:1.5 1.5;fill:none"/></svg></div></div>
+    <div class="card rd" id="rd"></div>
+  </div>
+  <div class="tip"><b>教練提點：</b>這裡列的法規數字（循環利率上限 15%、無擔保債務 22 倍）是長期以來的規範重點。正式放進簡報前，請以金管會和銀行公會的最新公告為準。</div>
+</div></section>
+
+<style>
+.qwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+.qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font:700 14px Poppins,sans-serif;color:var(--mut)}
+.qbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-bottom:18px}.qbar i{display:block;height:100%;background:var(--g);transition:width .3s}
+.qq{font-size:20px;font-weight:700;margin:0 0 16px;line-height:1.45}
+.opts{display:grid;gap:10px}
+.opt{min-height:52px;text-align:start;padding:12px 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:16px}
+.opt:hover:not(:disabled){border-color:var(--vio)}
+.opt.ok{border-color:#2fb37a;background:color-mix(in srgb,#2fb37a 12%,var(--card))}.opt.no{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 10%,var(--card))}
+.exp{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.lb h3{font-size:20px;margin-bottom:4px}
+.lbr{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.lbr .rk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 13px Poppins,sans-serif;background:var(--soft)}
+.lbr:nth-child(-n+3) .rk{background:var(--g);color:#fff}
+.lbr.me{background:color-mix(in srgb,var(--blue) 12%,transparent);border-radius:12px}
+.lbr b{font-family:Poppins,sans-serif;white-space:nowrap}.lbr small{color:var(--mut);font-size:12px;display:block}
+.qstart{text-align:center;padding:16px 0}.qstart .nick{margin:16px auto;background:var(--soft)}
+@media(max-width:860px){.qwrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" id="quiz"><div class="wrap">
+  <div class="uh"><span class="tag">Unit 11</span><h2>教練小測驗＋排行榜</h2><p>10 題情境題，答對一題 100 分，答得越快加分越多。完成後成績會登上排行榜。</p></div>
+  <div class="qwrap">
+    <div class="card" id="qz"></div>
+    <div class="card lb"><h3>排行榜 🏆</h3><p class="note" id="lbNote" style="margin:0 0 8px">示意資料：目前只存在你的瀏覽器，正式版會串接後台讓大家一起排名。</p><div id="lbList"></div></div>
+  </div>
+</div></section>
+
+<style>
+.st4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stt{background:rgba(255,255,255,.16);border-radius:18px;padding:16px}.stt b{display:block;font:800 clamp(26px,3.4vw,36px)/1.1 Poppins,sans-serif}.stt span{font-size:14px;opacity:.9}
+.stg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.dist{display:grid;gap:8px;margin-top:10px}.dist div{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px}
+.dist .tr{height:16px;border-radius:8px;background:var(--line);overflow:hidden}.dist .tr i{display:block;height:100%;background:var(--g);border-radius:8px}.dist b{text-align:right;font-family:Poppins,sans-serif}
+@media(max-width:800px){.st4{grid-template-columns:repeat(2,minmax(0,1fr))}.stg{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hero" id="stats"><div class="wrap" style="position:relative;z-index:1">
+  <div class="uh"><span class="tag" style="background:rgba(255,255,255,.25)">Unit 12</span><h2 style="color:#fff">使用統計</h2><p style="color:#fff;opacity:.9" id="stNote">示意資料：正式版串接後台後，會自動更新使用人數和歷史排名。</p></div>
+  <div class="st4">
+    <div class="stt"><b id="stU">1,284</b><span>累計使用人數</span></div><div class="stt"><b id="stM">316</b><span>本月新增</span></div><div class="stt"><b id="stQ">742</b><span>完成測驗人次</span></div><div class="stt"><b id="stA">76%</b><span>平均答對率</span></div>
+  </div>
+  <div class="stg">
+    <div class="card"><h3>歷史排名</h3><div class="seg" id="hTab" style="margin:10px 0 4px"></div><div id="hList"></div></div>
+    <div class="card"><h3>答對題數分布</h3><p class="note" style="margin:4px 0 0">哪一題最多人答錯，就是下次教學的重點。</p><div class="dist" id="dist"></div>
+      <div class="tip" id="stHard" style="margin-top:14px"><b>最多人答錯：</b>第 5 題「授權費與清算費」（答對率 48%）</div></div>
+  </div>
+  <p style="margin:24px 0 0;font-size:14px;opacity:.9">頁面上的費率與損益皆為示意，實際數字依各行合約與最新法規為準。</p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>'NT$'+Math.round(n).toLocaleString('zh-TW');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* nickname */
+let nick=store.get('cc_nick','');
+const showNick=()=>{if(nick){$('hi').textContent=`嗨，${nick}！滑到最下面的小測驗，挑戰排行榜。`;$('nickI').value=nick}};
+$('nickF').addEventListener('submit',e=>{e.preventDefault();const v=$('nickI').value.trim();if(v){nick=v.slice(0,12);store.set('cc_nick',nick);showNick();drawQ();location.hash='eco'}});
+showNick();
+
+/* Unit 1 */
+const roles=[
+ {n:'持卡人',e:'Cardholder',g:'#ff9a9e,#fad0c4',k:'消費端',a:'用卡消費，在繳款截止日前繳款，也可以選擇循環或分期。',m:'付出：年費、循環息、分期利息（依選擇而定）。得到：先買後付、回饋、保險等權益。',c:'回饋高不高、額度夠不夠、繳款方不方便、權益實不實用。'},
+ {n:'特店',e:'Merchant',g:'#ffecd2,#fcb69f',k:'收款端',a:'接受刷卡收款，透過收單行（或第三方支付）請款入帳。',m:'付出：商店手續費 MDR。得到：更高的客單價和成交率，也免去收現金的風險。',c:'手續費率、撥款速度、拒付的爭議處理。'},
+ {n:'收單行',e:'Acquirer',g:'#a18cd1,#fbc2eb',k:'特店的銀行',a:'簽約特店、提供刷卡機或金流，把交易送上網路並撥款給特店。',m:'賺：MDR 扣掉交換費和卡組織費之後的差額，量大才有利潤。',c:'特店風險（倒閉、詐欺、拒付）、費率競爭。'},
+ {n:'卡組織',e:'Card Network',g:'#ffd194,#ff9a44',k:'規則與網路',a:'訂定交易規則、提供授權與清算網路，並經營品牌。',m:'賺：品牌費、授權費、清算費、跨境費、加值服務費。',c:'交易量和市占、發卡行忠誠度、新支付技術。'},
+ {n:'發卡行',e:'Issuer',g:'#6fb1fc,#3b62f6',k:'我們（銀行）',a:'審核發卡、給額度、承擔信用風險，並經營權益與回饋。',m:'賺：交換費、循環息、分期利息、年費、跨售。成本：回饋、呆帳、資金、行銷、卡組織費。',c:'獲利、風險（逾放）、活卡率、市占、客戶整體貢獻。'}];
+let rSel=4;
+const drawRoles=()=>{
+ $('roles').innerHTML=roles.map((r,i)=>`<button class="card role${i===4?' iss':''}" aria-pressed="${i===rSel}" data-i="${i}"><div class="top"><b style="${i===4?'color:var(--blue)':''}">${r.n}</b><span class="en">${r.e}</span></div><div class="sw" style="background:linear-gradient(135deg,${r.g})"></div><div class="ft"><span>${String(i+1).padStart(3,'0')}</span><span>${r.k}</span></div></button>`).join('');
+ const r=roles[rSel];
+ $('rdet').innerHTML=`<div><h3>${r.n}在做什麼</h3>${r.a}</div><div><h3>錢怎麼進出</h3>${r.m}</div><div><h3>最在意什麼</h3>${r.c}</div>`;
+};
+$('roles').addEventListener('click',e=>{const b=e.target.closest('.role');if(b){rSel=+b.dataset.i;drawRoles()}});drawRoles();
+
+/* Unit 2 flow */
+const N=['持卡人','特店','收單行','卡組織/NCCC','發卡行'],Ns=['持卡人','特店','收單行','卡組織','發卡行'];
+const PH={綁卡:'#14b8a6',授權:'#7a6cf5',清算:'#ff9a44',結算:'#fc6076',爭議:'#e8559c'};
+const PHE={綁卡:'Provisioning',授權:'Authorization',清算:'Clearing',結算:'Settlement',爭議:'Dispute'};
+const LENS=['發卡銀行','消費者','卡組織','主管機關'];
+const SC={
+'國內刷卡':[
+ ['授權',0,1,'刷卡、感應或線上輸入','持卡人感應卡片或手機。手機支付送出的是代碼（Token），不是真實卡號。',['這張卡是不是「第一張被拿出來」，決定了這筆交換費會不會進到你的帳上。','選卡的那一秒只在乎回饋高不高、付款快不快。','受理標誌讓特店願意收這張卡，全球受理網就是它的護城河。','卡片安全規範（晶片、感應限額、個資保護）都在背後運作。']],
+ ['授權',1,2,'特店送出授權請求','POS 把金額、卡號或 Token、特店代號和行業別（MCC）送到收單行。',['MCC 決定這筆交易的交換費等級和回饋歸類，例如餐飲、網購或第三方支付。','完全無感，正在等待。','MCC 是卡組織訂的分類標準，會影響費率和風控規則。','特店的身分審核與洗錢防制，由收單行依規範執行（KYC）。']],
+ ['授權',2,3,'收單行轉接到網路','收單行依卡別把交易送到對應的卡組織；國內交易可經 NCCC 轉接。',['每一筆授權請求，卡組織都會向發卡和收單兩端收授權費（見 Unit 4）。','無感。','開始計費：授權費按「每筆請求」收，就算最後被拒絕也算。','國內轉接由 NCCC 等基礎設施承擔，國內交易不必繞到國外。']],
+ ['授權',3,4,'發卡行判斷核不核准','檢查可用額度、卡片狀態和詐欺評分，必要時要求 3D 驗證。',['這是發卡行最關鍵的幾百毫秒：核准太嚴會流失簽帳，太鬆則盜刷損失會增加。','被要求輸入簡訊 OTP，就是 3D 驗證在保護你。','提供詐欺評分和 3DS 等加值服務（另外收費）。','3D 驗證和盜刷損失的分擔方式，有自律規範與主管機關指導。']],
+ ['授權',4,1,'回覆核准碼','核准碼傳回特店，全程約 1 到 2 秒。這時只是預留額度，錢還沒動。',['額度被「圈存」：可用額度下降，但還不是應收帳款。','看到交易成功，App 跳出消費通知。','完成授權迴路。','']],
+ ['清算',1,2,'特店日結請款','特店每天批次結帳（Batch），把交易送給收單行請款。',['只有被請款的授權才會變成真正的帳款，沒有請款的圈存過一段時間就會釋放。','網購常見「授權後幾天才入帳」，原因就在這一步。','授權和清算對不起來的交易，會被收罰款。','']],
+ ['清算',2,4,'清算資料交換','收單行經由卡組織，把清算資料送到發卡行，並依規則算出交換費。',['交換費在這一步確定，是發卡行最大的手續費收入。','這筆消費正式出現在「已入帳」明細。','收清算費（按每筆清算紀錄），並產出清算報表給雙方。','外幣交易的結算資料涉及外匯統計（央行）。']],
+ ['結算',4,2,'發卡行撥款','發卡行把交易金額扣掉交換費後，透過清算銀行撥給收單行。',['錢先由發卡行墊出去，要等持卡人繳款才收回，中間的成本就是資金成本。','享受免息期。','以淨額方式每日結算，減少銀行之間的資金往來次數。','支付系統的穩定運作，是央行關注的範圍。']],
+ ['結算',2,1,'收單行撥款給特店','收單行扣掉 MDR 後撥款給特店，通常是 T+1 到 T+3 天。',['（收單業務）MDR 收入在這一步實現。','','','特店撥款的時效與權益，受合約和自律規範保障。']],
+ ['結算',4,0,'出帳單、持卡人繳款','帳單日出帳後，持卡人可以全額繳清、只繳最低應繳（其餘轉循環），或申請分期。',['錢終於收回。選擇循環或分期的客戶貢獻利息收入，延滯的則進入催收。','全額繳清就完全免息；只繳最低應繳，就要付循環息（上限 15%）。','','循環利率上限和帳單揭露格式受金管會規範；繳款紀錄會報送聯徵中心。']]],
+'海外刷卡':[
+ ['授權',0,1,'在日本商店刷卡','以日圓計價。如果店員問要不要用台幣結帳，那是 DCC（動態貨幣轉換），匯率通常比較差。',['海外消費是高價值交易，也是回饋行銷的主戰場。','選日圓結帳，避開 DCC 的匯差。','全球受理網在這裡展現價值。','']],
+ ['授權',1,2,'日本收單行送出請求','日本當地的收單行把交易送上卡組織網路。',['收單行在國外，台灣發卡行看不到特店細節，只看得到 MCC 和國別。','','判定為跨境交易，套用跨境費率。','']],
+ ['授權',2,3,'卡組織跨境路由','卡組織把請求從日本路由到台灣的發卡行。',['跨境授權的授權費單價高於國內。','','跨境網路是卡組織最核心、也最貴的服務。','']],
+ ['授權',3,4,'台灣發卡行授權','依額度和海外詐欺規則判斷。出國前在 App 登錄行程，可以降低誤拒。',['海外盜刷風險高，風控模型會特別看「國別＋時間＋金額」的組合。','收到海外交易推播要注意，不是本人刷的就立刻掛失。','提供跨境詐欺評分。','']],
+ ['授權',4,1,'核准回覆','核准碼回到日本特店。',['用預估匯率圈存台幣等值額度。','交易成功。','','']],
+ ['清算',2,4,'跨境清算與匯率轉換','卡組織以清算當天的匯率，把日圓換算成台幣，並向雙方收取跨境相關費用。',['卡組織向發卡行收跨境服務費，這是談判時要算的重點成本。','入帳金額可能和刷卡當下略有不同，原因是匯率的時間差。','跨境費（Cross-border assessment）收入在這一步實現。','外幣交易的結算與統計，涉及央行的外匯管理。']],
+ ['結算',4,0,'帳單上的國外交易服務費','帳單上會多一筆「國外交易服務費」，常見約 1.5%，由卡組織跨境費和銀行手續費組成。',['這筆服務費先覆蓋卡組織的跨境費，剩下的才是銀行收入；很多海外回饋卡就是拿它來補貼回饋。','海外回饋要高於 1.5%，才算真的賺到。','','費用必須在權益說明中清楚揭露。']]],
+'行動支付':[
+ ['綁卡',0,4,'把卡片加入手機錢包','錢包向卡組織的 Token 服務申請代碼，發卡行再用簡訊 OTP 驗證是本人。',['綁卡是「主卡化」的關鍵一步：被設為預設卡的那張，會拿走大部分日常簽帳。','綁定後不用帶實體卡，手機遺失也不會外洩真實卡號。','Token 服務（如 Visa Token Service、MDES）屬於卡組織的加值服務。','行動支付的安全規範與消費者保護，由金管會督導。']],
+ ['授權',0,1,'感應付款','手機送出 Token 加上一次性密文（Cryptogram），每一筆都不同。',['Token 交易的盜刷率遠低於實體卡，是發卡行樂見的方向。','生物辨識解鎖就完成付款。','驗證密文是否有效。','']],
+ ['授權',1,2,'特店送出請求','對特店來說，這就是一筆普通的感應交易，手續費不變。',['MCC 仍然是實際特店，回饋可以正常歸類。','','','']],
+ ['授權',2,3,'卡組織還原卡號','卡組織把 Token 對回真實卡號（De-tokenize），再送到發卡行。',['發卡行同時看得到 Token 和卡號，可以依裝置做風控。','','只有卡組織和發卡行知道 Token 對應哪個卡號。','']],
+ ['授權',3,4,'發卡行授權','和一般交易一樣判斷額度與風險。',['在部分國外市場，錢包業者會向發卡行收取費用；談錢包合作時要留意這項成本。','','','']],
+ ['授權',4,1,'核准回覆','之後的清算與結算，和國內刷卡相同。',['交換費照常收取。','手機跳出付款成功畫面。','','']]],
+'爭議退款':[
+ ['爭議',0,4,'持卡人提出爭議帳款','例如沒收到貨、重複扣款，或不是本人的交易。',['客服和作業單位受理，先確認是否符合卡組織規則的爭議理由（Reason code）。','要在規定期限內提出，並附上證明。','規則書訂好了每一種爭議的期限和舉證責任。','爭議處理不當，客戶可以向金融評議中心申訴。']],
+ ['爭議',4,3,'發卡行提出 Chargeback','依理由碼向卡組織提出扣回款項。',['款項會先從收單行扣回，發卡行不必自己吸收。','帳上這筆款項通常會先暫停。','轉送並記錄。','']],
+ ['爭議',3,2,'卡組織轉送收單行','收單行帳上被扣回這筆金額。',['','','監控每家特店的拒付比率，過高就罰款。','']],
+ ['爭議',2,1,'收單行通知特店','特店需要提供簽單、物流紀錄等證明。',['發卡行這時在等待結果。','','','']],
+ ['爭議',2,4,'再提示 Representment','如果特店的證明有效，款項會再次向發卡行請回。',['發卡行要判斷證據夠不夠，決定接受或進入仲裁。','銀行會通知結果，可能請你補件。','','']],
+ ['爭議',3,4,'仲裁 Arbitration','雙方仍有爭議時由卡組織裁決，輸的一方負擔費用。',['仲裁費不低，所以大多數案件會在前面幾個階段就解決。','','卡組織是最終裁判。','消費者也可以另外循金融評議管道處理。']]]};
+let sc='國內刷卡',fi=0,lens=0;const fs=$('fsvg');
+const drawFlow=()=>{
+ const W=fs.clientWidth,H=fs.clientHeight;if(!W)return;
+ const st=SC[sc][fi],[p,f,t]=st,sm=W<520,pad=sm?34:60,r=Math.min(30,W/14),y=H/2+12,X=i=>pad+i*(W-2*pad)/4;
+ const c=PH[p],fw=t>f,xa=X(f),xb=X(t),hh=Math.min(H/2-r-16,40+Math.abs(t-f)*24),yy=fw?y-r-hh:y+r+hh,y0=fw?y-r:y+r;
+ const path=`M${xa} ${y0} Q${(xa+xb)/2} ${yy} ${xb} ${y0}`;
+ let g=`<defs><linearGradient id="ng" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a44"/><stop offset="1" stop-color="#e8559c"/></linearGradient><linearGradient id="nb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fb1fc"/><stop offset="1" stop-color="#3b62f6"/></linearGradient><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs>`;
+ g+=`<line x1="${X(0)}" y1="${y}" x2="${X(4)}" y2="${y}" style="stroke:var(--line)" stroke-width="4"/>`;
+ g+=`<path d="${path}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#ah)"/><circle r="7" fill="${c}"><animateMotion dur="1.6s" repeatCount="indefinite" path="${path}"/></circle>`;
+ N.forEach((n,i)=>{const on=i===f||i===t,iss=i===4;
+  g+=`<circle cx="${X(i)}" cy="${y}" r="${r}" style="fill:${on?(iss?'url(#nb)':'url(#ng)'):'var(--card)'};stroke:${iss?'#3b7cf6':on?'none':'var(--line)'}" stroke-width="${iss?3:2}"/><text x="${X(i)}" y="${y+5}" text-anchor="middle" font-size="${sm?12:14}" font-weight="700" style="fill:${on?'#fff':iss?'#3b7cf6':'var(--mut)'}">${i+1}</text><text x="${X(i)}" y="${fw?y+r+22:y-r-12}" text-anchor="middle" font-size="${sm?12:14}" font-weight="700" style="fill:${iss?'#3b7cf6':'var(--ink)'}">${sm?Ns[i]:N[i]}</text>`});
+ fs.innerHTML=g;
+};
+const setFlow=()=>{
+ const S=SC[sc],st=S[fi],[p,f,t,h,x,L]=st,ps=[...new Set(S.map(s=>s[0]))];
+ $('fsc').innerHTML=Object.keys(SC).map(k=>`<button aria-pressed="${k===sc}" data-k="${k}">${k}</button>`).join('');
+ $('flens').innerHTML=LENS.map((k,i)=>`<button aria-pressed="${i===lens}" data-i="${i}">${k}</button>`).join('');
+ $('phases').innerHTML=ps.map(q=>`<span class="ph${q===p?' on':''}" style="${q===p?'background:'+PH[q]:''}">${q} ${PHE[q]}</span>`).join('');
+ $('fst').textContent=`步驟 ${fi+1} / ${S.length}・${N[f]} → ${N[t]}`;$('ftt').textContent=h;$('ftx').textContent=x;
+ const lc=['var(--blue)','var(--coral)','var(--org)','var(--vio)'][lens];
+ $('flx').style.borderColor=lc;$('flx').innerHTML=`<b style="color:${lc}">${LENS[lens]}視角</b>${L[lens]||'這一步和這個角色沒有直接關係，可以切換到其他視角看看。'}`;
+ $('fdots').innerHTML=S.map((_,i)=>`<button class="${i===fi?'on':''}" data-i="${i}" aria-label="步驟 ${i+1}"></button>`).join('');
+ $('fprev').disabled=fi===0;$('fnext').textContent=fi===S.length-1?'從頭開始':'下一步';
+ drawFlow();
+};
+$('fnext').onclick=()=>{fi=(fi+1)%SC[sc].length;setFlow()};$('fprev').onclick=()=>{if(fi>0){fi--;setFlow()}};
+$('fdots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fi=+b.dataset.i;setFlow()}});
+$('fsc').addEventListener('click',e=>{const b=e.target.closest('button');if(b){sc=b.dataset.k;fi=0;setFlow()}});
+$('flens').addEventListener('click',e=>{const b=e.target.closest('button');if(b){lens=+b.dataset.i;setFlow()}});
+const fro=new ResizeObserver(drawFlow);fro.observe(fs);setFlow();
+
+/* Unit 3 */
+const pct=v=>v.toFixed(2)+'%';
+const mdr=()=>{
+ const A=+$('mA').value,M=+$('mM').value,I=+$('mI').value,F=+$('mN').value;
+ $('mAv').textContent=fmt(A);$('mMv').textContent=pct(M);$('mIv').textContent=pct(I);$('mNv').textContent=pct(F);
+ const fee=A*M/100,ic=A*I/100,nf=A*F/100,aq=fee-ic-nf;$('mNet').textContent=fmt(A-fee);
+ const parts=[['發卡行：交換費',ic,'var(--blue)'],['卡組織：品牌與處理費',nf,'var(--org)'],['收單行：淨收入',Math.max(aq,0),'var(--coral)']],tot=parts.reduce((a,p)=>a+p[1],0)||1;
+ $('mStk').innerHTML=parts.map(p=>`<i style="width:${p[1]/tot*100}%;background:${p[2]}">${p[1]/tot>.12?Math.round(p[1]/tot*100)+'%':''}</i>`).join('');
+ $('mLeg').innerHTML=`<div><span>特店支付手續費（MDR）</span><b>${fmt(fee)}</b></div>`+parts.map(p=>`<div><span><i class="sq" style="background:${p[2]}"></i>${p[0]}</span><b>${p[1].toLocaleString('zh-TW',{maximumFractionDigits:1})} 元</b></div>`).join('');
+ $('mW').innerHTML=aq<0?`<p class="warn">收單行虧損 ${Math.abs(aq).toFixed(1)} 元：MDR 低於交換費加卡組織費。大型特店壓低費率時，收單行最常碰到這個困境。</p>`:'';
+};
+['mA','mM','mI','mN'].forEach(id=>$(id).addEventListener('input',mdr));mdr();
+
+/* Unit 4 table */
+const NT=[['Visa','四方','全球受理最廣、高卡等權益完整','高卡等權益包裝、跨境 Incentive、Token 支援'],['Mastercard','四方','全球受理廣、World／World Elite 權益','分級 Incentive、行銷補助、和 Visa 互相比價'],['JCB','海外四方／日本三方','日本與亞洲旅遊場景強','日韓旅遊行銷活動、特約商店優惠'],['AMEX','三方為主，部分授權銀行發行','高端客群、旅遊禮賓','品牌授權條件、高端客群定位'],['UnionPay 銀聯','四方','中國大陸受理','兩岸商務與旅遊需求']];
+$('ntb').innerHTML=NT.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+
+/* Unit 5 third party */
+const tpp=()=>{
+ const A=+$('tA').value,F=+$('tF').value,M=+$('tM').value,I=+$('tI').value;
+ $('tAv').textContent=fmt(A);$('tFv').textContent=pct(F);$('tMv').textContent=pct(M);$('tIv').textContent=pct(I);
+ const fee=A*F/100,mdrv=A*M/100,ic=A*I/100,nf=A*0.15/100,tp=fee-mdrv,aq=mdrv-ic-nf;
+ $('tNet').textContent=fmt(A-fee);
+ const parts=[['第三方支付：毛利',Math.max(tp,0),'var(--teal)'],['收單行：淨收入',Math.max(aq,0),'var(--coral)'],['卡組織',nf,'var(--org)'],['發卡行：交換費',ic,'var(--blue)']],tot=parts.reduce((a,p)=>a+p[1],0)||1;
+ $('tStk').innerHTML=parts.map(p=>`<i style="width:${p[1]/tot*100}%;background:${p[2]}">${p[1]/tot>.12?Math.round(p[1]/tot*100)+'%':''}</i>`).join('');
+ $('tLeg').innerHTML=`<div><span>商家付出的金流費</span><b>${fmt(fee)}</b></div>`+parts.map(p=>`<div><span><i class="sq" style="background:${p[2]}"></i>${p[0]}</span><b>${p[1].toLocaleString('zh-TW',{maximumFractionDigits:1})} 元</b></div>`).join('')+(tp<0||aq<0?`<p class="warn">有一方出現負毛利，請調整費率。</p>`:'')+`<p class="note">卡組織費以 0.15% 示意。</p>`;
+};
+['tA','tF','tM','tI'].forEach(id=>$(id).addEventListener('input',tpp));tpp();
+
+/* generic stepper (Unit 6, Unit 9) */
+const mkStepper=o=>{
+ const R=$(o.id);
+ R.innerHTML=`${o.tabs?'':'<div class="seg" data-r="tabs" style="margin-bottom:12px"></div>'}<div class="flowc"><div class="card"><div class="phases" data-r="ph"></div><div class="fig"><svg data-r="svg" role="img" aria-label="${o.label}"></svg></div></div><div class="card sp"><div class="st" data-r="st"></div><h3 data-r="h"></h3><p data-r="x" style="margin:0"></p><div class="lens" data-r="n"></div><div class="ctl"><button class="btn ghost" data-r="prev">上一步</button><button class="btn" data-r="next">下一步</button></div><div class="dots" data-r="dots"></div></div></div>`;
+ const q=k=>R.querySelector(`[data-r="${k}"]`),tabs=o.tabs?$(o.tabs):q('tabs'),svg=q('svg'),K=Object.keys(o.sc);
+ let sk=K[0],i=0;
+ const draw=()=>{
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const n=o.nodes.length,st=o.sc[sk][i],f=st[1],t=st[2],c=o.pc[st[0]],sm=W<o.bp,r=Math.max(13,Math.min(28,(W-60)/(n-1)/2.8)),pad=Math.max(sm?26:56,r+8),gap=(W-2*pad)/(n-1),y=H/2+12,X=k=>pad+k*gap,fw=t>f;
+  const hh=Math.min(H/2-r-16,36+Math.abs(t-f)*20),yy=fw?y-r-hh:y+r+hh,y0=fw?y-r:y+r,xa=X(f),xb=X(t),path=`M${xa} ${y0} Q${(xa+xb)/2} ${yy} ${xb} ${y0}`,id=o.id;
+  let g=`<defs><linearGradient id="${id}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a44"/><stop offset="1" stop-color="#e8559c"/></linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6fb1fc"/><stop offset="1" stop-color="#3b62f6"/></linearGradient><marker id="${id}a" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker></defs>`;
+  g+=`<line x1="${X(0)}" y1="${y}" x2="${X(n-1)}" y2="${y}" style="stroke:var(--line)" stroke-width="4"/>`;
+  g+=`<path d="${path}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="7 6" marker-end="url(#${id}a)"/><circle r="7" fill="${c}"><animateMotion dur="1.6s" repeatCount="indefinite" path="${path}"/></circle>`;
+  o.nodes.forEach((nm,k)=>{const on=k===f||k===t,bl=k===o.blue;
+   g+=`<circle cx="${X(k)}" cy="${y}" r="${r}" style="fill:${on?`url(#${id}${bl?'b':'g'})`:'var(--card)'};stroke:${bl?'#3b7cf6':on?'none':'var(--line)'}" stroke-width="${bl?3:2}"/><text x="${X(k)}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="700" style="fill:${on?'#fff':bl?'#3b7cf6':'var(--mut)'}">${k+1}</text><text x="${X(k)}" y="${fw?y+r+22:y-r-12}" text-anchor="middle" font-size="13" font-weight="700" style="fill:${bl?'#3b7cf6':on?'var(--ink)':'var(--mut)'}">${sm?o.short[k]:nm}</text>`});
+  svg.innerHTML=g;
+ };
+ const set=()=>{
+  const S=o.sc[sk],st=S[i],ps=[...new Set(S.map(s=>s[0]))];
+  tabs.innerHTML=K.map(k=>`<button aria-pressed="${k===sk}" data-k="${k}">${k}</button>`).join('');
+  q('ph').innerHTML=ps.map(z=>`<span class="ph${z===st[0]?' on':''}" style="${z===st[0]?'background:'+o.pc[z]:''}">${z}</span>`).join('');
+  q('st').textContent=`步驟 ${i+1} / ${S.length}・${o.nodes[st[1]]} → ${o.nodes[st[2]]}`;q('h').textContent=st[3];q('x').textContent=st[4];
+  q('n').innerHTML=`<b>${o.nl}</b>${st[5]}`;
+  q('dots').innerHTML=S.map((_,k)=>`<button class="${k===i?'on':''}" data-i="${k}" aria-label="步驟 ${k+1}"></button>`).join('');
+  q('prev').disabled=i===0;q('next').textContent=i===S.length-1?'從頭開始':'下一步';
+  draw();
+ };
+ tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b){sk=b.dataset.k;i=0;set();if(o.on)o.on(sk)}});
+ q('next').onclick=()=>{i=(i+1)%o.sc[sk].length;set()};q('prev').onclick=()=>{if(i>0){i--;set()}};
+ q('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b){i=+b.dataset.i;set()}});
+ const ro=new ResizeObserver(draw);ro.observe(svg);set();if(o.on)o.on(sk);
+};
+
+/* Unit 6 installments */
+const IT=[
+ {n:'單筆分期',c:'#7a6cf5',w:'消費入帳後，挑「某一筆」轉成分期。',p:'持卡人付分期利息。',b:'可預測的利息收入，常搭配限時優惠利率推大額消費。',x:'36,000 元機票入帳後，在 App 申請分 12 期。'},
+ {n:'帳單分期',c:'#fc6076',w:'出帳後，把「整期帳單」或部分應繳金額轉成分期。',p:'持卡人付分期利息。',b:'把可能轉循環或逾期的帳款，變成有固定還款計畫的貸款。',x:'這期帳單 80,000 元，其中 60,000 元轉成 24 期。'},
+ {n:'特店分期',c:'#ff9a44',w:'在特店結帳的「當下」就選分期，常見 0 利率。',p:'持卡人 0 利率，成本由特店付分期手續費。',b:'向特店收手續費並帶動大額簽帳，但要承擔資金成本。',x:'3C 賣場買 45,000 元筆電，選 6 期 0 利率。'}];
+const IPC={消費:'#7a6cf5',入帳:'#ff9a44',申請:'#fc6076',核准:'#14b8a6',還款:'#3b7cf6',出帳:'#14b8a6',簽約:'#14b8a6',交易:'#7a6cf5',撥款:'#ff9a44'};
+const ISC={
+'單筆分期':[
+ ['消費',0,1,'先用一般方式刷卡','持卡人以一般刷卡付款，例如一筆 36,000 元的機票。','這時還只是一般簽帳，發卡行照常賺交換費。'],
+ ['入帳',1,3,'交易清算入帳','經過收單、清算後，這筆交易入帳到持卡人的信用卡帳上（流程同 Unit 2）。','入帳後就成為可以推薦分期的名單：金額大、客戶信用好的交易，是單筆分期的目標。'],
+ ['申請',0,3,'申請把這一筆轉分期','在入帳後、結帳日前，透過 App、網銀或客服挑選這筆交易，選擇 12 期。','App 一鍵申請、消費通知推播「這筆可以分期」，都是提高分期滲透率的做法。'],
+ ['核准',3,0,'核准並設定分期條件','發卡行確認額度與風險，依客戶等級給予利率，並揭露總費用年百分率。','利率可以依客群差別定價：好客戶給優惠利率，換取較高的申請意願。'],
+ ['還款',0,3,'每月帳單攤還一期','之後 12 期，每月帳單會出現一期本金加利息。','分期利息每月穩定入帳，也要持續追蹤分期戶的逾期狀況。']],
+'帳單分期':[
+ ['出帳',3,0,'帳單出帳','本期應繳 80,000 元，客戶短期資金不足。','可以在出帳時點，用名單主動推薦帳單分期（App 推播、電銷）。'],
+ ['申請',0,3,'申請帳單分期','在繳款截止日前，申請把其中 60,000 元轉成 24 期，剩下的 20,000 元照常繳。','比起讓客戶轉循環甚至逾期，帳單分期的還款計畫更明確，也更好管理。'],
+ ['核准',3,0,'核准並重新安排還款','發卡行評估還款能力，核准後這筆金額從本期應繳中移出，改成每期固定攤還。','授信會設條件，避免帳單分期變成「延後認列逾期」的工具。'],
+ ['還款',0,3,'每月固定繳款','持卡人每期繳本金加利息，直到繳清為止。','分期利息收入穩定；這群客戶也是信用貸款轉介的潛在名單（見 Unit 7 跨售）。']],
+'特店分期':[
+ ['簽約',1,2,'特店和收單行簽分期合約','特店決定提供分期，並同意支付分期手續費。','很多特店分期只限特定銀行的卡，因為發卡行要承擔資金成本，也要分到手續費。'],
+ ['交易',0,1,'結帳時選 6 期 0 利率','持卡人在 POS 或購物網站選擇分期付款。','這筆交易一次占用全額額度，其他日常消費可能會改刷別家的卡。'],
+ ['交易',1,3,'授權並註記分期期數','交易帶著分期期數送到發卡行，發卡行確認額度後核准。','核准的同時，發卡行就承諾要先把全額撥給特店。'],
+ ['撥款',2,1,'特店入帳，扣分期手續費','特店收到款項，扣掉比一般刷卡更高的分期手續費。','發卡行先墊出全額，靠特店支付的分期手續費回收資金成本、賺取收入。'],
+ ['還款',3,0,'每月 0 利率攤還','持卡人每期只繳本金，不付利息。','對銀行來說，這筆收入來自特店，而不是持卡人。']]};
+let im=0;
+const inst=()=>{
+ const A=+$('iA').value,n=+$('iN').value,R=+$('iR').value,mer=im===2;
+ $('iAv').textContent=fmt(A);$('iNv').textContent=n+' 期';$('iName').textContent=IT[im].n;
+ $('iRl').firstChild.textContent=mer?'特店支付的分期手續費率 ':'持卡人年利率 ';$('iRv').textContent=mer?R.toFixed(1)+'%（一次性）':R.toFixed(1)+'%';
+ let pay,int;
+ if(mer){pay=A/n;int=A*R/100}else{const i=R/1200;pay=i?A*i/(1-Math.pow(1+i,-n)):A/n;int=pay*n-A}
+ $('iPay').textContent=fmt(pay);$('iHead').textContent=mer?'持卡人每月應繳（0 利率）':'持卡人每月應繳';
+ $('iRes').innerHTML=`<div><b>${fmt(int)}</b><span>${mer?'特店付給銀行端的手續費':'持卡人總利息（銀行收入）'}</span></div><div><b>${fmt(mer?0:int)}</b><span>持卡人多付</span></div><div><b>${fmt(A)}</b><span>一開始占用的額度</span></div>`;
+ const bal=[];let b=A;for(let k=0;k<n;k++){bal.push(b);b=mer?b-A/n:b-(pay-b*R/1200)}
+ $('iSch').innerHTML=bal.map(v=>`<i style="height:${Math.max(v,0)/A*100}%"></i>`).join('');
+ $('iTip').textContent=mer?'長條為每期剩餘本金（額度逐期釋放）。銀行的收入來自特店，而不是持卡人。':'長條為每期剩餘本金（額度逐期釋放）。銀行的收入是持卡人支付的分期利息。';
+};
+['iA','iN','iR'].forEach(id=>$(id).addEventListener('input',inst));
+mkStepper({id:'iFlow',tabs:'iTabs',label:'分期流程圖',nodes:['持卡人','特店','收單行','發卡行'],short:['持卡人','特店','收單行','發卡行'],blue:3,bp:420,pc:IPC,sc:ISC,nl:'銀行角度',
+ on:k=>{im=Object.keys(ISC).indexOf(k);const t=IT[im];$('ibox').innerHTML=[['什麼時候分',t.w],['利息誰付',t.p],['銀行角度',t.b],['例子',t.x]].map(d=>`<div style="--c:${t.c}"><b>${d[0]}</b>${d[1]}</div>`).join('');$('iR').value=im===2?3:8;inst()}});
+
+/* Unit 7 cross-sell map */
+const XS=[
+ {n:'保險',e:'Insurance',h:'旅平險、用信用卡分期繳保費，再延伸到壽險與健康險。',m:'保險佣金（屬於手續費收入）。',c:'常刷海外、機票的卡友，適合推旅平險；用卡繳保費的客戶，代表有長期保單需求。'},
+ {n:'基金理財',e:'Investment',h:'基金定期定額扣款、理財商品。',m:'申購手續費、信託管理費。',c:'每月全額繳清、簽帳穩定偏高，代表手上可能有可投資的資金。'},
+ {n:'證券',e:'Brokerage',h:'集團證券開戶、複委託投資海外股票。',m:'集團綜效（證券手續費）。',c:'年輕、數位活躍、常在投資或財經類平台消費的客群。'},
+ {n:'信用貸款',e:'Personal Loan',h:'帳單分期戶轉介信貸，或提供預核額度。',m:'放款利差。',c:'經常使用分期、預借現金，而且信用紀錄良好。'},
+ {n:'房屋貸款',e:'Mortgage',h:'大額裝潢、家具家電消費後轉介。',m:'長期放款利差，並綁定主要往來關係。',c:'出現裝潢、家電、婚禮等大額消費。'},
+ {n:'存款帳戶',e:'Deposits',h:'邀請設定本行帳戶自動扣繳，或開立數位帳戶。',m:'低成本資金，可以降低資金成本。',c:'目前用他行帳戶繳卡費的客戶。'},
+ {n:'外匯',e:'FX',h:'外幣帳戶、換匯優惠、外幣卡。',m:'匯兌收益。',c:'海外簽帳和外幣交易頻繁。'},
+ {n:'財富管理',e:'Wealth Mgmt',h:'高卡等卡友升等成 VIP 理財客戶。',m:'整體資產管理的各項收入。',c:'持有頂級卡、年簽帳金額高的客戶。'}];
+let xSel=0;const svgX=$('xmap').querySelector('svg').outerHTML;
+const drawX=()=>{
+ const cells=Array(9).fill('');
+ XS.forEach((r,i)=>{cells[[1,2,0,3,5,6,7,8][i]]=`<button class="rn" aria-pressed="${i===xSel}" data-i="${i}">${r.n}<small>${r.e}</small></button>`});
+ cells[4]=`<div class="rn ctr">信用卡客戶<small>Cardholder</small></div>`;
+ $('xmap').innerHTML=svgX+cells.join('');
+ const r=XS[xSel];
+ $('xd').innerHTML=`<h4>${r.n}</h4><dl><dt>怎麼從卡片切入</dt><dd>${r.h}</dd><dt>銀行賺什麼</dt><dd>${r.m}</dd><dt>刷卡數據提供的線索</dt><dd>${r.c}</dd></dl>`;
+};
+$('xmap').addEventListener('click',e=>{const b=e.target.closest('button.rn');if(b){xSel=+b.dataset.i;drawX()}});drawX();
+
+/* Unit 7 P&L */
+const G=[['本業：簽帳與利息',[{k:'sp',l:'年簽帳金額',min:20000,max:600000,st:10000,u:'$'},{k:'ic',l:'交換費率',min:0.5,max:2,st:0.05,u:'%'},{k:'rv',l:'平均循環＋分期餘額',min:0,max:80000,st:1000,u:'$'},{k:'rr',l:'平均利率（循環上限 15%）',min:5,max:15,st:0.5,u:'%'},{k:'ot',l:'年費等其他手續費',min:0,max:5000,st:100,u:'$'}]],
+ ['跨售：卡片當入口',[{k:'xi',l:'保險佣金收入',min:0,max:20000,st:500,u:'$'},{k:'xw',l:'理財／基金手續費',min:0,max:20000,st:500,u:'$'},{k:'xs',l:'證券、貸款等其他',min:0,max:20000,st:500,u:'$'}]],
+ ['成本',[{k:'rw',l:'回饋率',min:0,max:4,st:0.1,u:'%'},{k:'ls',l:'信用損失率（占應收）',min:0,max:8,st:0.1,u:'%'},{k:'fc',l:'資金成本率',min:0.5,max:4,st:0.1,u:'%'},{k:'op',l:'營運與行銷成本',min:200,max:5000,st:50,u:'$'},{k:'nf',l:'卡組織費率',min:0.05,max:0.4,st:0.01,u:'%'}]]];
+const P=G.flatMap(g=>g[1]);
+const PRE={'一般客群':{sp:150000,ic:1.3,rv:8000,rr:12,ot:600,xi:0,xw:0,xs:0,rw:1,ls:1.5,fc:1.5,op:800,nf:0.15},'交易型':{sp:420000,ic:1.3,rv:0,rr:12,ot:300,xi:0,xw:0,xs:0,rw:1.5,ls:0.3,fc:1.5,op:1200,nf:0.15},'循環／分期型':{sp:60000,ic:1.3,rv:45000,rr:13,ot:1500,xi:0,xw:0,xs:0,rw:0.5,ls:4,fc:1.5,op:700,nf:0.15},'高資產跨售':{sp:300000,ic:1.3,rv:0,rr:12,ot:2000,xi:6000,xw:8000,xs:3000,rw:2,ls:0.3,fc:1.5,op:2500,nf:0.15}};
+let V={...PRE['一般客群']},preSel='一般客群';
+$('plIn').innerHTML=G.map(g=>`<div class="grp">${g[0]}</div>`+g[1].map(p=>`<div class="fld"><label for="p_${p.k}">${p.l} <b id="v_${p.k}"></b></label><input type="range" id="p_${p.k}" min="${p.min}" max="${p.max}" step="${p.st}"></div>`).join('')).join('');
+const drawPre=()=>{$('pre').innerHTML=Object.keys(PRE).map(k=>`<button aria-pressed="${k===preSel}" data-k="${k}">${k}</button>`).join('')};
+const pl=()=>{
+ P.forEach(p=>{$('p_'+p.k).value=V[p.k];$('v_'+p.k).textContent=p.u==='$'?fmt(V[p.k]):(+V[p.k].toFixed(2))+'%'});
+ const ar=V.sp/12+V.rv,iI=V.rv*V.rr/100,fI=V.sp*V.ic/100+V.ot,xI=V.xi+V.xw+V.xs;
+ const C=[['回饋',V.sp*V.rw/100],['信用損失',ar*V.ls/100],['資金成本',ar*V.fc/100],['營運行銷',V.op],['卡組織費',V.sp*V.nf/100]];
+ const rv=iI+fI+xI,co=C.reduce((a,x)=>a+x[1],0),pf=rv-co,core=iI+fI-co,mx=Math.max(rv,co,1);
+ $('plR').textContent=(pf<0?'−':'')+fmt(Math.abs(pf));
+ const mix=[['本業利息',iI,'var(--blue)'],['本業手續費',fI,'var(--vio)'],['跨售',xI,'var(--teal)']],mt=rv||1;
+ $('plMix').innerHTML=mix.map(m=>`<i style="width:${m[1]/mt*100}%;background:${m[2]}">${m[1]/mt>.12?Math.round(m[1]/mt*100)+'%':''}</i>`).join('');
+ $('plMixL').innerHTML=mix.map(m=>`<div><span><i class="sq" style="background:${m[2]}"></i>${m[0]}</span></div>`).join('');
+ const row=(l,v,c,s)=>`<div class="wr${s?' sum':''}"><span>${l}</span><div class="tr"><i style="width:${v/mx*100}%;background:${c}"></i></div><b>${Math.round(v).toLocaleString('zh-TW')}</b></div>`;
+ $('plW').innerHTML=row('利息收入',iI,'var(--blue)')+row('手續費收入',fI,'var(--vio)')+row('跨售收入',xI,'var(--teal)')+row('收入合計',rv,'#3b62f6',1)+C.map(x=>row(x[0],x[1],'var(--org)')).join('')+row('成本合計',co,'var(--coral)',1);
+ const be=V.sp?(iI+fI-(co-V.sp*V.rw/100))/V.sp*100:0;
+ $('plK').innerHTML=`<div class="kpi"><b>${(core<0?'−':'')+fmt(Math.abs(core))}</b><span>只看信用卡本業的損益</span></div><div class="kpi"><b>${rv?(xI/rv*100).toFixed(0):0}%</b><span>跨售占收入比</span></div><div class="kpi"><b>${be.toFixed(2)}%</b><span>本業損益兩平回饋率</span></div><div class="kpi"><b>${rv?(pf/rv*100).toFixed(0):0}%</b><span>整體利潤率</span></div>`;
+};
+$('plIn').addEventListener('input',e=>{V[e.target.id.slice(2)]=+e.target.value;preSel='';drawPre();pl()});
+$('pre').addEventListener('click',e=>{const b=e.target.closest('button');if(b){preSel=b.dataset.k;V={...PRE[preSel]};drawPre();pl()}});
+drawPre();pl();
+
+/* Unit 8 lifecycle */
+const L=[
+ {n:'申辦獲客',e:'Acquisition',w:100,c:'#ff9a44',k:['申辦件數','獲客成本 CAC','數位進件占比'],s:['首刷禮和新戶專屬回饋','數位進件流程縮短到 5 分鐘內','聯名通路與異業導流']},
+ {n:'審核核卡',e:'Approval',w:82,c:'#fd8456',k:['核准率','平均核給額度','審核時效'],s:['聯徵資料加上內部評分卡','依收入與無擔保負債（22 倍）控管額度','預審核名單（Pre-approved）']},
+ {n:'開卡首刷',e:'Activation',w:66,c:'#fc6f6a',k:['開卡率','90 天首刷率'],s:['核卡後立即綁定行動支付','首刷禮門檻設計得低一點、快一點','開卡提醒的推播時機']},
+ {n:'活用成長',e:'Engagement',w:52,c:'#f2607e',k:['活卡率','月均簽帳','循環比','分期滲透率'],s:['場景型回饋（餐飲、海外、網購）','單筆分期、帳單分期推薦','以客群分級做精準行銷']},
+ {n:'跨售深化',e:'Cross-sell',w:42,c:'#14b8a6',k:['產品持有數','跨售滲透率','客戶整體貢獻'],s:['卡友專屬保險與理財方案','帳單分期戶轉介信貸','高簽帳客戶導入財富管理']},
+ {n:'留存忠誠',e:'Retention',w:34,c:'#e8559c',k:['流失率','年費收取率','升等率'],s:['權益升級與卡等升級','流失前預警和挽留方案','主卡化：成為錢包裡的第一張']},
+ {n:'風險催收',e:'Collections',w:26,c:'#7a6cf5',k:['逾放比','M1→M2 轉列率','轉銷呆帳率'],s:['早期預警模型（行為評分）','依風險分群催收','協商與債務整合方案']}];
+let lSel=3;
+const drawLife=()=>{
+ $('fun').innerHTML=L.map((l,i)=>`<button class="fs" aria-pressed="${i===lSel}" data-i="${i}" style="width:${l.w}%;background:${l.c}"><span>${i+1}</span>${l.n}<span>${l.e}</span></button>`).join('');
+ const l=L[lSel];
+ $('ld').innerHTML=`<span class="tag" style="background:${l.c}">${l.e}</span><h3>${l.n}</h3><h4>看哪些 KPI</h4><div class="chips">${l.k.map(x=>`<span>${x}</span>`).join('')}</div><h4>常見策略</h4><ul>${l.s.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+};
+$('fun').addEventListener('click',e=>{const b=e.target.closest('.fs');if(b){lSel=+b.dataset.i;drawLife()}});drawLife();
+
+/* Unit 9 org */
+const OU=[
+ ['前台：負責賺錢',[
+  {n:'產品單位',e:'Product',d:'決定卡片的定位、權益與回饋設計、年費和利率定價；經營銀行自有卡、聯名卡和認同卡等產品線，負責和卡組織、聯名夥伴談合作，並主導新卡上市。',k:['發卡量','主力卡市占','單卡獲利'],w:['客群經營：確認目標客群','授信：核卡條件','法遵：權益揭露審查','卡組織、聯名夥伴：合約談判']},
+  {n:'客群經營',e:'Segment & CRM',d:'把客戶分群、找出各客群的需求，經營生命週期：首刷、活卡、留存，並產出分期、預借現金等產品的推薦名單。',k:['首刷率','活卡率','分期滲透率','流失率'],w:['授信：名單風險篩選','消費單位：活動搭配','數位：推播與 App']},
+  {n:'消費單位（促刷、異業合作）',e:'Spending Campaigns',d:'規劃刷卡促刷活動（滿額贈、加碼回饋、節慶檔期），並簽異業合作，例如餐飲、百貨、旅遊、電商的特店優惠；也會和卡組織一起辦行銷活動、申請行銷補助。',k:['活動期間簽帳增量','參與率','活動 ROI','合作特店數'],w:['產品：活動和權益要一致','作業服務：回饋計算與入帳','法遵：活動文宣審查','卡組織：行銷補助']},
+  {n:'輔銷經營',e:'Sales Support',d:'支援各銷售通路（分行、電銷、業務人員、數位）把卡片和加值商品賣出去：訂獎勵辦法、提供銷售工具與話術、辦教育訓練，並追蹤進件品質與業績。有些銀行也把分期、預借現金等「輔銷商品」的推動放在這裡。',k:['各通路進件數','進件核准率（品質）','每人產能','通路獲客成本'],w:['個授：回饋進件品質','法遵：行銷規範（例如不得以「快速核卡」為訴求）','分行、電銷中心']},
+  {n:'收單／特店',e:'Acquiring',d:'簽約特店、提供刷卡機或金流，談特店費率與特店分期，管理特店風險。',k:['特店簽帳量','MDR 收入','拒付率'],w:['消費單位：特店優惠活動','風控：特店詐欺監控']},
+  {n:'數位通路',e:'Digital',d:'經營線上申辦、App、行動支付綁卡等數位旅程，提升轉換率與體驗。',k:['數位進件占比','App 月活躍','綁卡率'],w:['客群經營：數位推播','授信：線上審核流程','資安：身分驗證']}]],
+ ['中台：負責控風險',[
+  {n:'授信政策／風險管理',e:'Credit Risk Policy',d:'訂定核卡政策、評分模型和額度策略；監控資產品質，必要時調整額度或收緊政策。',k:['逾放比','呆帳率','核准率與風險的平衡'],w:['產品：新卡核卡條件','個授：政策落地','催收：早期預警']},
+  {n:'個人授信審核（個授）',e:'Underwriting',d:'依授信政策審核每一件申請：查詢聯徵、核對收入與財力證明，決定核不核卡、額度多少，也處理臨時調額。',k:['審核時效','核准率','首期逾期率 FPD'],w:['授信政策：規則與例外','輔銷：進件品質回饋','作業服務：製卡']},
+  {n:'詐欺防制／法遵',e:'Fraud & Compliance',d:'即時偵測盜刷、管理 3D 驗證；確保產品和行銷符合法規，並向主管機關申報。',k:['盜刷損失率','誤拒率','法規缺失數'],w:['作業服務：爭議帳款','產品：上市前審查','主管機關：申報']}]],
+ ['後台：負責把事情做對',[
+  {n:'作業服務',e:'Operations',d:'製卡發卡、開卡、帳務處理（出帳、繳款、對帳），處理爭議帳款（Chargeback），以及客服中心。',k:['製卡時效','帳務正確率','爭議處理時效','客服滿意度'],w:['卡組織：清算與爭議','消費單位：回饋入帳','個授：核卡資料']},
+  {n:'催收',e:'Collections',d:'依延滯天數和風險分群催收，提供協商方案，並管理委外催收的合規。',k:['回收率','M1→M2 轉列率','轉銷呆帳'],w:['授信：風險分群','客群經營：協商分期','法遵：催收規範']}]]];
+let oSel=[0,0];
+const drawOrg=()=>{
+ $('otiers').innerHTML=OU.map((t,a)=>`<div class="tier"><h3>${t[0]}</h3><div class="ou">${t[1].map((u,b)=>`<button aria-pressed="${a===oSel[0]&&b===oSel[1]}" data-a="${a}" data-b="${b}"><b>${u.n}</b><small>${u.e}</small></button>`).join('')}</div></div>`).join('');
+ const u=OU[oSel[0]][1][oSel[1]];
+ $('od').innerHTML=`<span class="tag">${u.e}</span><h3>${u.n}</h3><p style="margin:8px 0 0">${u.d}</p><h4>看哪些 KPI</h4><div class="chips">${u.k.map(x=>`<span>${x}</span>`).join('')}</div><h4>主要協作對象</h4><ul>${u.w.map(x=>`<li>${x}</li>`).join('')}</ul>`;
+};
+$('otiers').addEventListener('click',e=>{const b=e.target.closest('button');if(b){oSel=[+b.dataset.a,+b.dataset.b];drawOrg()}});drawOrg();
+
+const PLN=[
+ {n:'銀行自有品牌卡',e:'Bank-branded Card',c:'#3b7cf6',a:'銀行自己。',r:'銀行自己出（現金回饋、紅利點數）。',p:'沒有分潤，權益和定價完全自主。',g:'客戶歸屬清楚，容易整併、升等，也最好做跨售。',x:'獲客要靠自己的通路，品牌差異化比較難。'},
+ {n:'聯名卡',e:'Co-brand Card',c:'#fc6076',a:'銀行加上企業夥伴（百貨、航空、電商、電信等）。',r:'常是夥伴的點數、哩程或折扣，雙方分擔成本。',p:'銀行依新戶數、簽帳金額付給夥伴分潤或獎勵；夥伴提供會員池和通路。',g:'借用夥伴的會員池獲客，消費場景黏著度高。',x:'卡友的忠誠度在夥伴身上；合約到期時的續約談判和卡友流失風險。'},
+ {n:'認同卡',e:'Affinity Card',c:'#14b8a6',a:'銀行加上公益團體、學校或協會。',r:'部分簽帳金額捐給合作團體。',p:'依簽帳金額提撥固定比例給團體。',g:'特定族群認同感高，品牌形象好。',x:'簽帳規模通常比較小，以形象和特定客群為主。'}];
+$('pl3').innerHTML=PLN.map(t=>`<div class="card" style="--c:${t.c}"><h3>${t.n}</h3><span class="en">${t.e}</span><dl><dt>品牌主角</dt><dd>${t.a}</dd><dt>回饋從哪裡來</dt><dd>${t.r}</dd><dt>合作與分潤</dt><dd>${t.p}</dd><dt>優勢</dt><dd>${t.g}</dd><dt>要注意</dt><dd>${t.x}</dd></dl></div>`).join('');
+
+const LPC={規劃:'#3b7cf6',準備:'#7a6cf5',上市:'#fc6076',經營:'#ff9a44'};
+mkStepper({id:'launch',label:'新卡上市流程圖',nodes:['產品單位','授信政策','法遵','作業服務','消費／客群','個授','外部夥伴'],short:['產品','授信','法遵','作業','消費','個授','夥伴'],blue:0,bp:760,pc:LPC,nl:'重點',sc:{
+'銀行自有品牌卡':[
+ ['規劃',0,6,'定位與卡組織議約','產品單位找出市場缺口、定義目標客群，並和卡組織談 Incentive 與卡等權益。','產品單位先做單卡損益試算（Unit 7），確認回饋率和目標簽帳量撐得住。'],
+ ['規劃',0,1,'訂核卡條件','產品和授信政策一起對齊目標客群的評分門檻、額度和風險容忍度。','產品希望核卡率高，授信希望風險低，這一步就要對齊雙方的 KPI。'],
+ ['準備',0,2,'法遵審查','權益說明、費用揭露和廣告文宣，對外使用前都要先經法令遵循主管審核。','常被退件的是回饋上限和活動期間沒寫清楚，或用詞可能誤導消費者。'],
+ ['準備',0,3,'系統與製卡準備','作業服務建置卡別參數、回饋計算邏輯和帳單格式，並完成卡面設計和製卡測試。','回饋規則越複雜，系統開發時間和出錯風險就越高。'],
+ ['上市',0,4,'上市活動','消費單位規劃首刷禮、加碼回饋檔期和異業合作優惠；客群經營準備名單。','首刷禮門檻要和目標客群的消費力相符，太高會拉低首刷率。'],
+ ['上市',4,5,'進件與審核','申請件大量湧入，個授依政策審核、核給額度。','上市初期要每天看核准率和進件品質，有異常就立刻回饋給通路。'],
+ ['上市',5,3,'製卡寄送與開卡','核卡後，作業服務製卡寄送，引導開卡並綁定行動支付。','從核卡到收到卡片的天數，會直接影響首刷率。'],
+ ['經營',3,4,'首刷與活卡追蹤','追蹤首刷率、活卡率和簽帳，滾動調整活動與名單。','上市後 90 天是關鍵期，沒首刷的卡很難再被喚醒。'],
+ ['經營',1,0,'資產品質回饋','授信監控逾期和呆帳，必要時和產品一起調整核卡條件或權益。','看「風險調整後的單卡獲利」，決定這張卡要加碼、維持還是整併。']],
+'聯名卡':[
+ ['規劃',6,0,'夥伴提案與評估','聯名夥伴（例如百貨、航空、電商）帶著會員池來談；產品單位評估會員規模、消費力和合作成本。','先算清楚：夥伴會員有多少人會辦卡？刷卡會不會集中在夥伴通路？'],
+ ['規劃',0,6,'聯名合約談判','談分潤機制、回饋成本分攤、行銷資源、會員資料使用和到期退場條款。','參考上方「聯名卡合約必談的 5 件事」，退場條款最容易被忽略。'],
+ ['規劃',0,1,'訂核卡條件','夥伴會員的信用輪廓可能和銀行既有客群不同，授信要另外評估。','夥伴通常希望核卡率越高越好，授信要守住底線。'],
+ ['準備',0,2,'法遵審查','聯名權益、個資共享和共同行銷文宣，都要經過法遵審核。','會員資料要依個資法取得同意，才能雙方共用。'],
+ ['準備',0,3,'系統串接','建立夥伴點數或折扣的回饋串接、對帳機制，並完成聯名卡面設計。','點數串接和對帳，是聯名卡最常出問題的地方。'],
+ ['上市',6,4,'聯合上市活動','夥伴通路曝光（門市、App、會員信），加上消費單位的首刷禮。','夥伴的會員觸及，就是聯名卡最大的獲客優勢。'],
+ ['上市',4,5,'進件與審核','大量夥伴會員申辦，個授依政策審核。','追蹤夥伴通路的進件品質，和銀行自有通路比較。'],
+ ['經營',3,6,'分潤結算','作業服務依合約，定期計算簽帳分潤和新戶獎金，並和夥伴對帳。','分潤是聯名卡的固定成本，要放進單卡損益一起看。'],
+ ['經營',6,0,'續約或退場','合約到期前評估綜效：續約、改約，或規劃卡友轉換到銀行自有卡。','提早規劃轉卡方案，能降低合約結束時的卡友流失。']]}});
+
+/* Unit 10 regulators */
+const RG=[
+ {n:'金管會銀行局',e:'FSC',g:'主管機關，負責發卡機構許可、信用卡業務機構管理辦法和各項監理規範；電子支付機構也由金管會監理。',r:'業務統計、資產品質（逾放、呆帳），新業務或新產品的申報。',x:'循環信用利率上限 15%、無擔保債務不超過月收入 22 倍、學生卡限制、權益與費用清楚揭露。'},
+ {n:'中央銀行',e:'CBC',g:'負責支付系統的穩定與外匯管理。',r:'跨境交易和外幣結算相關的外匯資料，配合支付系統的統計。',x:'外匯申報的正確性、跨境資金流動規範。'},
+ {n:'金管會檢查局',e:'FEB',g:'執行金融檢查，確認銀行的內控和法遵有落實。',r:'受檢時提供核卡、催收、委外和資安等作業的紀錄。',x:'內控缺失會導致糾正或罰鍰；委外催收和個資保護是常見的檢查重點。'},
+ {n:'聯合信用卡中心',e:'NCCC',g:'國內信用卡交易的授權轉接、清算與收單服務。',r:'交易與清算資料，配合偽冒交易的防制與通報。',x:'清算時效、特店風險管理規範。'},
+ {n:'聯徵中心',e:'JCIC',g:'全國的授信與信用卡資料庫。',r:'每月報送持卡人的額度、繳款與延滯紀錄；核卡前查詢申請人的信用資料。',x:'查詢必須有正當目的，並遵守個資法；報送資料必須正確、即時。'},
+ {n:'國際卡組織',e:'Networks',g:'品牌規則的制定者（詳見 Unit 4）。',r:'交易量報表、規則遵循、資安認證（PCI DSS）。',x:'違反品牌規則會被罰款；拒付比率過高需要改善。'},
+ {n:'銀行公會',e:'BAROC',g:'信用卡業務委員會訂定業界自律規範。',r:'參與自律規範的訂定，配合業界共同措施。',x:'定型化契約範本、廣告與行銷規範、催收作業規範。'},
+ {n:'金融評議中心',e:'FOI',g:'處理消費者和金融機構之間的爭議。',r:'客訴與爭議案件的說明、和解或評議結果的執行。',x:'一定金額以下的評議結果，銀行必須接受；客訴率也是品牌風險指標。'}];
+let gSel=0;const svgR=$('rmap').querySelector('svg').outerHTML;
+const drawReg=()=>{
+ const cells=Array(9).fill('');
+ RG.forEach((r,i)=>{cells[[1,2,0,3,5,6,7,8][i]]=`<button class="rn" aria-pressed="${i===gSel}" data-i="${i}">${r.n}<small>${r.e}</small></button>`});
+ cells[4]=`<div class="rn ctr">發卡銀行<small>Issuer</small></div>`;
+ $('rmap').innerHTML=svgR+cells.join('');
+ const r=RG[gSel];
+ $('rd').innerHTML=`<span class="tag">${r.e}</span><h3>${r.n}</h3><dl><dt>管什麼、扮演什麼角色</dt><dd>${r.g}</dd><dt>銀行要報什麼、配合什麼</dt><dd>${r.r}</dd><dt>紅線與重點</dt><dd>${r.x}</dd></dl>`;
+};
+$('rmap').addEventListener('click',e=>{const b=e.target.closest('button.rn');if(b){gSel=+b.dataset.i;drawReg()}});drawReg();
+
+/* Unit 11 quiz + leaderboard */
+const Q=[
+ {q:'客戶刷 NT$1,000，特店付了 NT$18 手續費。這 18 元最大的一塊通常歸誰？',o:['收單行','卡組織','發卡行（交換費）','聯合信用卡中心'],a:2,x:'在四方模型裡，MDR 大部分以交換費的形式回到發卡行。'},
+ {q:'台灣信用卡循環信用利率的法定上限是多少？',o:['12%','15%','18%','20%'],a:1,x:'銀行法規定，信用卡循環信用利率上限為年息 15%。'},
+ {q:'刷卡後 1 到 2 秒拿到核准碼，這時候發生了什麼事？',o:['錢已經撥給特店','只完成授權，額度被預留，錢還沒有移動','已經完成清算','持卡人已經扣款'],a:1,x:'授權只確認可以交易並預留額度，真正的資金移動要等清算和結算。'},
+ {q:'海外刷卡時，帳單上那筆約 1.5% 的「國外交易服務費」主要用來覆蓋什麼？',o:['特店的手續費','卡組織的跨境費用和銀行的手續費','聯徵查詢費','DCC 的匯差'],a:1,x:'國外交易服務費包含卡組織向發卡行收的跨境費，剩下的才是銀行收入。'},
+ {q:'一筆授權請求被發卡行拒絕了，卡組織還會收哪一種費用？',o:['清算費','授權費','交換費','都不會收'],a:1,x:'授權費按「每筆授權請求」計費，被拒絕的也算；清算費只對實際請款的交易收。'},
+ {q:'在 3C 賣場選擇「6 期 0 利率」，分期的利息成本主要由誰負擔？',o:['持卡人','發卡行自行吸收','特店','卡組織'],a:2,x:'特店分期由特店支付分期手續費，持卡人才能享有 0 利率。'},
+ {q:'客戶用 LINE Pay 綁卡在小店付款，發卡行帳上看到的交易對象通常是？',o:['實際的小店','第三方支付業者','卡組織','收單行'],a:1,x:'第三方支付以自己的名義當特店，發卡行看到的是第三方，所以消費場景比較不透明。'},
+ {q:'從銀行整體角度來看，下列哪一項屬於「跨售收入」？',o:['交換費','循環利息','持卡人在銀行投保產生的保險佣金','年費'],a:2,x:'交換費、循環息、年費都是信用卡本業收入；保險佣金屬於跨售。'},
+ {q:'哪個單位負責「依政策審核每一件申請、決定核不核卡和額度」？',o:['產品單位','個人授信審核（個授）','作業服務','客群經營'],a:1,x:'授信政策單位訂規則，個授單位依規則審核每一件案子。'},
+ {q:'審核信用卡申請時，要查詢申請人的信用往來紀錄，要找哪個機構？',o:['中央銀行','銀行公會','聯徵中心（JCIC）','金融評議中心'],a:2,x:'聯徵中心彙整全體金融機構的授信和信用卡資料，核卡前依法查詢。'}];
+const SAMPLE=[['小安',1080,'12/03'],['Kevin',1040,'12/02'],['阿哲',1010,'12/04'],['Mia',960,'12/01'],['小魚',920,'12/03'],['Ray',880,'11/29'],['佩佩',850,'12/02']];
+const QT=['MDR 分配','循環利率上限','授權與清算','國外交易服務費','授權費與清算費','特店分期','第三方支付','跨售收入','個授職責','聯徵中心'];
+/* backend: same-origin /api (Cloudflare Worker + D1). Falls back to sample data when unavailable. */
+let live=false;
+const api=async(p,o={})=>{const r=await fetch('/api'+p,{...o,headers:{'content-type':'application/json'}});if(!r.ok)throw new Error(r.status);return r.json()};
+let vid=store.get('cc_vid','');
+if(!vid){vid=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,12);store.set('cc_vid',vid)}
+let mine=store.get('cc_scores',[]),lbRows=null;
+const localBoard=()=>[...SAMPLE.map(s=>({n:s[0],s:s[1],d:s[2]})),...mine.map(m=>({...m,me:1}))].sort((a,b)=>b.s-a.s);
+const md=iso=>{const d=new Date(String(iso).replace(' ','T')+'Z');return isNaN(d)?'':d.toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit',timeZone:'Asia/Taipei'})};
+const rowHTML=(r,i)=>`<div class="lbr${r.me?' me':''}"><span class="rk">${i+1}</span><span>${esc(r.n)}${r.me?' <small>你</small>':`<small>${esc(r.d||'')}</small>`}</span><b>${Number(r.s)||0}</b></div>`;
+const drawLB=()=>{const rows=live&&lbRows?lbRows:localBoard();$('lbList').innerHTML=rows.slice(0,10).map(rowHTML).join('')||'<p class="note">還沒有人上榜，成為第一位吧！</p>'};
+const loadRange=async range=>{const j=await api('/leaderboard?range='+range);return j.rows.map(r=>({n:r.nick,s:r.score,d:md(r.at),me:r.nick===nick}))};
+const refreshLB=async()=>{if(live){try{lbRows=await loadRange('all')}catch(e){}}drawLB()};
+
+let qi=-1,ans=null,t0=0,cor=0,res=[];
+const start=()=>{qi=0;cor=0;res=[];ans=null;t0=Date.now();drawQ()};
+const showResult=(score,rank,sec,bonus,extra)=>{
+ $('qz').innerHTML=`<div style="text-align:center;padding:16px 0"><div class="note">${esc(nick)} 的成績</div><div class="big">${score} 分</div><p>答對 ${cor} / ${Q.length} 題・用時 ${sec} 秒・時間加分 ${bonus}</p><p style="font-size:20px;font-weight:800">目前排名第 ${rank} 名</p>${extra?`<p class="note">${extra}</p>`:''}<p class="note">${cor===Q.length?'全部答對！你已經能用這套邏輯和主管對話了。':cor>=7?'基礎很扎實，回頭看答錯的單元，還有提升空間。':'先把 Unit 2 的交易旅程和 Unit 7 的收入模擬多玩幾次，會更有感覺。'}</p><button class="btn" id="qr">再挑戰一次</button></div>`;
+ $('qr').onclick=start;
+};
+const drawQ=()=>{
+ const z=$('qz');
+ if(qi<0){z.innerHTML=`<div class="qstart"><div class="big">10 題挑戰</div><p>答對一題 100 分，越快完成，時間加分越多（最多 200 分）。</p>${nick?`<p>挑戰者：<b>${esc(nick)}</b></p><button class="btn" id="qgo">開始測驗</button>`:`<form class="nick" id="qnf"><input id="qni" maxlength="12" placeholder="先輸入暱稱" aria-label="暱稱"><button>開始測驗</button></form>`}</div>`;
+  if(nick)$('qgo').onclick=start;
+  else $('qnf').addEventListener('submit',e=>{e.preventDefault();const v=$('qni').value.trim();if(v){nick=v.slice(0,12);store.set('cc_nick',nick);showNick();start()}});
+  return}
+ if(qi===Q.length){
+  qi=Q.length+1;
+  const sec=Math.max(1,Math.round((Date.now()-t0)/1000)),bonus=cor?Math.max(0,200-sec):0,sc=cor*100+bonus;
+  const saveLocal=extra=>{mine.push({n:nick,s:sc,d:new Date().toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'})});store.set('cc_scores',mine);drawLB();showResult(sc,localBoard().findIndex(r=>r.me&&r.s===sc)+1,sec,bonus,extra)};
+  if(!live){saveLocal('');return}
+  z.innerHTML='<p style="text-align:center;padding:40px 0">成績上傳中…</p>';
+  api('/score',{method:'POST',body:JSON.stringify({vid,nick,correct:cor,seconds:sec,answers:res})})
+   .then(j=>{showResult(j.score,j.rank,sec,bonus,'');refreshLB();loadStats();histLive={};drawH()})
+   .catch(()=>saveLocal('目前連不上伺服器，這次成績先存在你的瀏覽器。'));
+  return}
+ if(qi>Q.length)return;
+ const q=Q[qi];
+ z.innerHTML=`<div class="qhead"><span>第 ${qi+1} 題 / ${Q.length}</span><span>答對 ${cor}</span></div><div class="qbar"><i style="width:${qi/Q.length*100}%"></i></div><p class="qq">${q.q}</p><div class="opts">${q.o.map((o,i)=>`<button class="opt${ans===null?'':i===q.a?' ok':i===ans?' no':''}" data-i="${i}" ${ans!==null?'disabled':''}>${'ABCD'[i]}. ${o}</button>`).join('')}</div>${ans!==null?`<div class="exp"><b style="color:${ans===q.a?'#2fb37a':'var(--coral)'}">${ans===q.a?'答對了！':'差一點！'}</b> ${q.x}</div><div class="ctl"><button class="btn" id="qn">${qi===Q.length-1?'看成績':'下一題'}</button></div>`:''}`;
+ if(ans!==null)$('qn').onclick=()=>{qi++;ans=null;drawQ()};
+};
+$('qz').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b&&ans===null&&qi>=0&&qi<Q.length){ans=+b.dataset.i;const ok=ans===Q[qi].a;res.push(ok);if(ok)cor++;drawQ()}});
+drawQ();drawLB();
+
+/* Unit 12 stats */
+const HIST={'本週':[['阿哲',1010],['小安',1080],['小魚',920]],'本月':[['小安',1080],['Kevin',1040],['阿哲',1010]],'總榜':[['Jason',1150],['小安',1080],['Kevin',1040]]};
+const RANGE={'本週':'week','本月':'month','總榜':'all'};
+let hSel='本月',histLive={};
+const drawH=async()=>{
+ $('hTab').innerHTML=Object.keys(RANGE).map(k=>`<button aria-pressed="${k===hSel}" data-k="${k}">${k}</button>`).join('');
+ let rows=HIST[hSel].map(r=>({n:r[0],s:r[1]})).sort((a,b)=>b.s-a.s);
+ if(live){const k=hSel;if(!histLive[k]){try{histLive[k]=await loadRange(RANGE[k])}catch(e){histLive[k]=[]}}if(k!==hSel)return;rows=histLive[k]}
+ $('hList').innerHTML=rows.slice(0,5).map(rowHTML).join('')||'<p class="note">這段期間還沒有人完成測驗。</p>';
+};
+$('hTab').addEventListener('click',e=>{const b=e.target.closest('button');if(b){hSel=b.dataset.k;drawH()}});drawH();
+const drawDist=d=>{const t=d.reduce((a,x)=>a+x,0)||1,pc=d.map(x=>Math.round(x/t*100)),mx=Math.max(...pc,1);
+ $('dist').innerHTML=['0–3 題','4–5 題','6–7 題','8–9 題','10 題'].map((l,i)=>`<div><span>${l}</span><div class="tr"><i style="width:${pc[i]/mx*100}%"></i></div><b>${pc[i]}%</b></div>`).join('')};
+drawDist([6,14,31,37,12]);
+const loadStats=async()=>{
+ const j=await api('/stats');
+ $('stU').textContent=j.visitors.toLocaleString('zh-TW');$('stM').textContent=j.monthNew.toLocaleString('zh-TW');$('stQ').textContent=j.quizzes.toLocaleString('zh-TW');
+ $('stA').textContent=j.quizzes?Math.round(j.avgCorrect*10)+'%':'–';
+ drawDist(j.dist);
+ if(j.quizzes&&j.perQ.length){let h=0;j.perQ.forEach((v,i)=>{if(v<j.perQ[h])h=i});$('stHard').innerHTML=`<b>最多人答錯：</b>第 ${h+1} 題「${QT[h]}」（答對率 ${Math.round(j.perQ[h]*100)}%）`}
+ else $('stHard').innerHTML='<b>最多人答錯：</b>累積更多測驗後就會出現。';
+};
+(async()=>{
+ try{await api('/visit',{method:'POST',body:JSON.stringify({vid})});live=true}catch(e){return}
+ $('lbNote').textContent='即時排行榜：每個暱稱只列最佳成績。';$('stNote').textContent='即時資料，每次開啟網頁時更新。';
+ refreshLB();drawH();loadStats().catch(()=>{});
+})();
+/* floating unit nav + pager */
+const US=[['eco','生態系'],['flow','交易旅程'],['mdr','手續費拆解'],['net','卡組織'],['tpp','第三方支付'],['inst','分期'],['pl','銀行收入'],['life','生命週期'],['org','卡部組織'],['reg','主管機關'],['quiz','測驗排行'],['stats','使用統計']];
+const navHTML=US.map((u,i)=>`<a href="#${u[0]}" data-i="${i}"><span class="n">${i+1}</span>${u[1]}</a>`).join('');
+$('rail').innerHTML=navHTML;$('sheet').innerHTML='<h3 style="margin:0 0 8px;font-size:18px">單元目錄</h3>'+navHTML;
+let cur=-1;
+const setCur=i=>{cur=i;document.querySelectorAll('#rail a,#sheet a').forEach(a=>a.classList.toggle('on',+a.dataset.i===i));
+ $('pgNow').textContent=i<0?'封面':`${i+1} / ${US.length}・${US[i][1]}`;$('pgPrev').disabled=i<0;$('pgNext').disabled=i>=US.length-1};
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const i=US.findIndex(u=>u[0]===e.target.id);setCur(i)}})},{rootMargin:'-40% 0px -55% 0px'});
+document.querySelectorAll('header.hero').forEach(h=>{h.id='top';});
+[{id:'top'},...US.map(u=>({id:u[0]}))].forEach(u=>{const el=$(u.id);if(el)io.observe(el)});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const go=d=>{const n=Math.max(-1,Math.min(US.length-1,cur+d));const el=$(n<0?'top':US[n][0]);if(el)el.scrollIntoView({behavior:reduce?'auto':'smooth'})};
+$('pgPrev').onclick=()=>go(-1);$('pgNext').onclick=()=>go(1);
+const sh=$('sheet'),mb=$('pgMenu');
+mb.onclick=()=>{const o=sh.classList.toggle('open');mb.setAttribute('aria-expanded',o)};
+sh.addEventListener('click',e=>{if(e.target.closest('a')){sh.classList.remove('open');mb.setAttribute('aria-expanded','false')}});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight')go(1);else if(e.key==='ArrowLeft')go(-1);else if(e.key==='Escape')sh.classList.remove('open')});
+setCur(-1);
+}
+</script>
+</body>
+</html>
